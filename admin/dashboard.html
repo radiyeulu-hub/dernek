@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yönetici Paneli - Engelli Memur & İşçi Derneği</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="../logo.webp">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    
+    <!-- Cropper.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar">
+            <div class="brand">
+                <img src="../logo.webp" alt="Dernek Logo">
+                <span>Yönetici Paneli</span>
+            </div>
+            
+            <ul class="admin-menu">
+                <li class="admin-menu-item active">
+                    <a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Yönetim Paneli</a>
+                </li>
+                <li class="admin-menu-item">
+                    <a href="../index.html"><i class="fa-solid fa-house"></i> Ana Sayfaya Dön</a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <div class="user-details">
+                        <span class="user-name">Yönetici</span>
+                        <span class="user-role">Süper Admin</span>
+                    </div>
+                </div>
+                <ul class="admin-menu">
+                    <li class="admin-menu-item">
+                        <a href="#" id="sidebarPasswordChangeBtn" style="color: #cbd5e1;"><i class="fa-solid fa-key"></i> Şifre Değiştir</a>
+                    </li>
+                    <li class="admin-menu-item">
+                        <a href="#" id="logoutBtn" style="color: #f87171;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+        
+        <!-- Sidebar Overlay for Mobile -->
+        <div id="sidebarOverlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9998; backdrop-filter: blur(2px);"></div>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <!-- Header -->
+            <header class="admin-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="theme-toggle-btn" id="sidebarToggleBtn" title="Menüyü Aç/Kapat" style="display: none; align-items: center; justify-content: center; width: 42px; height: 42px;">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h1>Sistem Yönetim Paneli</h1>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-btn" id="themeTogglePortal" title="Gece Modu">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="admin-content">
+                
+                <!-- Sunucu Durumu Göstergesi -->
+                <div id="serverStatusBanner" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 500; transition: all 0.3s ease; border: 1px solid var(--border-color); background-color: var(--card-bg); color: var(--text-main);">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i id="serverStatusIcon" class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.1rem; color: var(--primary);"></i>
+                        <span id="serverStatusText">Yerel sunucu bağlantısı kontrol ediliyor...</span>
+                    </div>
+                    <button type="button" id="forceSyncBtn" class="btn btn-primary btn-sm" style="display: none; font-size: 0.8rem; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; align-items: center; gap: 6px; font-weight: 600;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Değişiklikleri Dosyalara Kaydet (Canlı Yayına Hazırla)
+                    </button>
+                </div>
+
+                <!-- ImgBB Bulut Resim Yükleme Ayarı -->
+                <div id="imgbbSetupBanner" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-radius: 10px; margin-bottom: 24px; font-size: 0.9rem; font-weight: 500; border: 1px solid rgba(0, 92, 230, 0.2); background-color: var(--card-bg); color: var(--text-main); flex-wrap: wrap; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-images" style="font-size: 1.1rem; color: var(--primary);"></i>
+                        <span><strong>ImgBB Bulut Resim Yükleyici:</strong> Yüksek çözünürlüklü görsellerin sisteme yüklenebilmesi için ücretsiz bir API anahtarı tanımlayın.</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <input type="password" id="imgbbApiKeyInput" class="form-control" placeholder="ImgBB API Anahtarı" style="padding: 6px 12px; font-size: 0.8rem; width: 220px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main);">
+                        <button type="button" id="saveImgbbKeyBtn" class="btn btn-primary btn-sm" style="font-size: 0.8rem; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                            Kaydet
+                        </button>
+                        <a href="https://api.imgbb.com/" target="_blank" style="font-size: 0.78rem; color: var(--primary); text-decoration: underline; font-weight: 600; margin-left: 4px;">Anahtar Al (Ücretsiz)</a>
+                    </div>
+                </div>
+                
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card stat-primary" style="cursor: pointer;" onclick="const btn = document.querySelector('.tab-btn[data-tab=\'applications\']'); if (btn) btn.click();">
+                        <div class="stat-info">
+                            <span class="stat-title">Aktif Üye Sayısı</span>
+                            <span class="stat-value" id="statTotalMembers">0</span>
+                        </div>
+                        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+                    </div>
+                    
+                    <div class="stat-card stat-warning" style="cursor: pointer;" onclick="const btn = document.querySelector('.tab-btn[data-tab=\'applications\']'); if (btn) btn.click();">
+                        <div class="stat-info">
+                            <span class="stat-title">Bekleyen Başvuru</span>
+                            <span class="stat-value" id="statPendingApps">0</span>
+                        </div>
+                        <div class="stat-icon"><i class="fa-solid fa-user-clock"></i></div>
+                    </div>
+                    
+                    <div class="stat-card stat-danger" style="cursor: pointer;" onclick="const btn = document.querySelector('.tab-btn[data-tab=\'comments\']'); if (btn) btn.click();">
+                        <div class="stat-info">
+                            <span class="stat-title">Yorum Onayları</span>
+                            <span class="stat-value" id="statPendingComments">0</span>
+                        </div>
+                        <div class="stat-icon"><i class="fa-solid fa-comment-dots"></i></div>
+                    </div>
+
+                    <div class="stat-card stat-success" style="cursor: pointer;" onclick="const btn = document.querySelector('.tab-btn[data-tab=\'announcements\']'); if (btn) btn.click();">
+                        <div class="stat-info">
+                            <span class="stat-title">Duyurular</span>
+                            <span class="stat-value" id="statActiveAnnouncements">0</span>
+                        </div>
+                        <div class="stat-icon"><i class="fa-solid fa-bullhorn"></i></div>
+                    </div>
+                </div>
+
+                <!-- Tabs Navigation -->
+                <div class="tabs-navigation">
+                    <button class="tab-btn active" data-tab="applications">
+                        <i class="fa-solid fa-file-signature"></i> Başvurular
+                    </button>
+                    <button class="tab-btn" data-tab="comments">
+                        <i class="fa-solid fa-comments"></i> Yorum Onayları
+                    </button>
+                    <button class="tab-btn" data-tab="announcements">
+                        <i class="fa-solid fa-bullhorn"></i> Haber / Duyuru Yayınla
+                    </button>
+                    <button class="tab-btn" data-tab="suggestions">
+                        <i class="fa-solid fa-inbox"></i> Gelen Kutusu
+                    </button>
+                    <button class="tab-btn" data-tab="projects">
+                        <i class="fa-solid fa-briefcase"></i> Proje Ekle
+                    </button>
+                    <button class="tab-btn" data-tab="slider">
+                        <i class="fa-solid fa-sliders"></i> Slider Yönetimi
+                    </button>
+                    <button class="tab-btn" data-tab="instagram">
+                        <i class="fa-brands fa-instagram"></i> Instagram Paylaşımları
+                    </button>
+                    <button class="tab-btn" data-tab="settings">
+                        <i class="fa-solid fa-key"></i> Şifre Değiştir
+                    </button>
+                </div>
+
+                <!-- Tab: Applications -->
+                <div class="tab-content active" id="applicationsTab">
+                    <div class="admin-card">
+                        <h3><i class="fa-solid fa-user-clock" style="color: var(--primary);"></i> Bekleyen Üyelik Başvuruları</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Aşağıda derneğe üye olmak amacıyla online kayıt formunu dolduran adayların başvuruları listelenmiştir. Detayları inceleyip onaylayabilir veya silebilirsiniz.
+                        </p>
+                        
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Ad Soyad</th>
+                                        <th>T.C. Kimlik</th>
+                                        <th>Engel Tanısı</th>
+                                        <th>Telefon</th>
+                                        <th>Eğitim</th>
+                                        <th>İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="applicationsTableBody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="admin-card" style="margin-top: 32px;">
+                        <h3><i class="fa-solid fa-users" style="color: var(--success);"></i> Kayıtlı Tüm Üyeler</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Derneğe kaydı onaylanmış tüm aktif üyelerin listesidir. Üye bilgilerini inceleyebilir veya üyeliklerini sonlandırabilirsiniz.
+                        </p>
+                        
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Üye No</th>
+                                        <th>Ad Soyad</th>
+                                        <th>T.C. Kimlik</th>
+                                        <th>E-posta</th>
+                                        <th>Telefon</th>
+                                        <th>Şehir</th>
+                                        <th>İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="membersTableBody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Comments -->
+                <div class="tab-content" id="commentsTab">
+                    <div class="admin-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;">
+                            <div>
+                                <h3 style="margin-bottom: 4px;"><i class="fa-solid fa-comments" style="color: var(--primary);"></i> Yorum Yönetimi</h3>
+                                <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">
+                                    Üyelerin haber, blog veya duyurulara yaptığı yorumları inceleyebilir, onaylayabilir veya silebilirsiniz.
+                                </p>
+                            </div>
+                            <div class="comment-filter-btns" style="display: flex; gap: 8px;">
+                                <button class="btn btn-sm btn-outline active" data-comment-filter="all" style="border-radius: 20px;">Tüm Yorumlar</button>
+                                <button class="btn btn-sm btn-outline" data-comment-filter="pending" style="border-radius: 20px;">Onay Bekleyenler</button>
+                                <button class="btn btn-sm btn-outline" data-comment-filter="approved" style="border-radius: 20px;">Yayınlananlar</button>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Yazan Üye</th>
+                                        <th>Hedef Sayfa/Duyuru</th>
+                                        <th>Yorum İçeriği</th>
+                                        <th>Tarih</th>
+                                        <th>Durum</th>
+                                        <th>İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="commentsTableBody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Publish Announcements -->
+                <div class="tab-content" id="announcementsTab">
+                    <div class="admin-card" style="max-width: 800px;">
+                        <h3><i class="fa-solid fa-bullhorn" style="color: var(--secondary);"></i> Yeni Haber / Duyuru Yayınla</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Buradan yayınlayacağınız haber ve duyurular hem genel web sitesinde hem de üye portalında anında görüntülenecektir.
+                        </p>
+                        
+                        <div class="alert-success" id="annSuccessAlert">
+                            <i class="fa-solid fa-circle-check"></i> Duyuru başarıyla yayınlandı ve üyelere iletildi!
+                        </div>
+
+                        <form id="publishAnnouncementForm" class="admin-form">
+                            <input type="hidden" id="editAnnId" value="">
+                            <div class="form-group">
+                                <label for="annTitle">Haber / Duyuru Başlığı</label>
+                                <input type="text" id="annTitle" class="form-control" placeholder="Haber veya duyuru ana başlığı" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="annCategory">Kategori</label>
+                                <select id="annCategory" class="form-control" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-color); background-color: var(--card-bg); color: var(--text-main); outline: none;">
+                                    <option value="Kurumsal">Kurumsal</option>
+                                    <option value="Erişilebilirlik">Erişilebilirlik</option>
+                                    <option value="Eğitim">Eğitim & İstihdam</option>
+                                    <option value="Sosyal">Spor & Sosyal</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="annImage">Görsel / Resim URL (İsteğe Bağlı)</label>
+                                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                                    <input type="text" id="annImage" class="form-control" placeholder="Örn: ../cover-kamp-istisare-toplantisi.webp veya Base64" style="flex: 1;">
+                                    <button type="button" id="cropAnnImageBtn" class="btn btn-outline" style="padding: 10px 14px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; font-weight: 600;" title="Görseli Kırp">
+                                        <i class="fa-solid fa-crop-simple" style="color: var(--primary);"></i> Görseli Kırp
+                                    </button>
+                                    <label class="btn btn-secondary" style="margin: 0; padding: 10px 16px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                        <i class="fa-solid fa-folder-open"></i> Göz At...
+                                        <input type="file" id="annImageFile" accept="image/*" style="display: none;">
+                                    </label>
+                                </div>
+                                <div id="annImagePreviewContainer" style="display: none; margin-top: 8px; position: relative; width: 120px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color);">
+                                    <img id="annImagePreview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    <button type="button" id="removeAnnImageBtn" style="position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fa-solid fa-times"></i></button>
+                                </div>
+                                <div style="margin-top: 8px;">
+                                    <label for="annImagePosition" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Görsel Konumu:</label>
+                                    <select id="annImagePosition" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.8rem; outline: none; margin-left: 6px;">
+                                        <option value="top">Haberin Üstünde (Varsayılan)</option>
+                                        <option value="bottom">Haberin En Altında</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Ek Görseller Bölümü -->
+                            <div style="background-color: rgba(0, 0, 0, 0.02); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px;">
+                                <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                                    <i class="fa-solid fa-images" style="color: var(--primary);"></i> Ek Haber Görselleri (İsteğe Bağlı - En Fazla 3 Adet)
+                                </h4>
+                                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.4;">
+                                    <strong>İpucu:</strong> Görsel konumunu aşağıdaki açılır kutulardan seçebilir veya metin içerisinde çıkmasını istediğiniz satıra sırasıyla <code>[RESIM1]</code>, <code>[RESIM2]</code>, <code>[RESIM3]</code> yazarak elle de yerleşim yapabilirsiniz.
+                                </p>
+                                
+                                <!-- Ek Görsel 1 -->
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="annImage1" style="font-size: 0.85rem;">Ek Görsel 1</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage1" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage1File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage1PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage1Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage1Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage1Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage1Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM1] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ek Görsel 2 -->
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="annImage2" style="font-size: 0.85rem;">Ek Görsel 2</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage2" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage2File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage2PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage2Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage2Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage2Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage2Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM2] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ek Görsel 3 -->
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="annImage3" style="font-size: 0.85rem;">Ek Görsel 3</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage3" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage3File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage3PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage3Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage3Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage3Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage3Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM3] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="annContent">İçerik / Detay</label>
+                                <textarea id="annContent" class="form-control" rows="6" placeholder="Yayınlanacak haber veya mesaj detayları..." style="resize: none;" required></textarea>
+                            </div>
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <button type="submit" class="btn btn-primary" id="submitAnnBtn">
+                                    <i class="fa-solid fa-paper-plane"></i> Yayınla
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="cancelEditAnnBtn" style="display: none; padding: 12px 24px; font-weight: 600; border-radius: 10px; border: none; cursor: pointer; transition: var(--transition);">
+                                    <i class="fa-solid fa-times"></i> Düzenlemeyi İptal Et
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-card" style="margin-top: 32px;">
+                        <h3><i class="fa-solid fa-list" style="color: var(--primary);"></i> Yayınlanmış Haberler & Duyurular</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Daha önce yayınlanmış olan haber ve duyuruları aşağıdan görüntüleyebilir, düzenleyebilir veya silebilirsiniz.
+                        </p>
+                        <div class="table-responsive">
+                             <table class="admin-table">
+                                 <thead>
+                                     <tr>
+                                         <th>Başlık</th>
+                                         <th>Kategori</th>
+                                         <th>Tarih</th>
+                                         <th>Görsel</th>
+                                         <th>İşlemler</th>
+                                     </tr>
+                                 </thead>
+                                 <tbody id="announcementsTableBody">
+                                     <!-- Dynamic -->
+                                 </tbody>
+                             </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Suggestions -->
+                <div class="tab-content" id="suggestionsTab">
+                    <div class="admin-card">
+                        <h3><i class="fa-solid fa-inbox" style="color: #10b981;"></i> Üye Talep & Öneri Kutusu (Gelen Kutusu)</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Üyelerin portallarından dernek yönetimine gönderdikleri dilek, talep ve şikayetlerin listesidir.
+                        </p>
+                        
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Gönderen</th>
+                                        <th>Konu / Başlık</th>
+                                        <th>Mesaj Detayı</th>
+                                        <th>Tarih</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="suggestionsTableBody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Projects Management -->
+                <div class="tab-content" id="projectsTab">
+                    <div class="admin-card" style="max-width: 800px;">
+                        <h3><i class="fa-solid fa-briefcase" style="color: var(--primary);"></i> Yeni Proje Tanımla</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Buradan oluşturacağınız projeler, "Projelerimiz" sayfasında anında ve dinamik olarak listelenecektir.
+                        </p>
+                        
+                        <div class="alert-success" id="projSuccessAlert" style="display: none; padding: 12px; background-color: #d1fae5; color: #065f46; border-radius: 8px; margin-bottom: 20px;">
+                            <i class="fa-solid fa-circle-check"></i> Proje başarıyla eklendi!
+                        </div>
+
+                        <form id="addProjectForm" class="admin-form">
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="projTitle" style="display: block; margin-bottom: 8px; font-weight: 500;">Proje Adı</label>
+                                <input type="text" id="projTitle" class="form-control" placeholder="Örn: Engelsiz İstihdam Buluşması" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="projCategory" style="display: block; margin-bottom: 8px; font-weight: 500;">Kategori</label>
+                                <select id="projCategory" class="form-control" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                                    <option value="accessibility">Erişilebilirlik</option>
+                                    <option value="education">Eğitim & Kariyer</option>
+                                    <option value="social">Sosyal & Spor</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="projStatus" style="display: block; margin-bottom: 8px; font-weight: 500;">Durum</label>
+                                <select id="projStatus" class="form-control" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                                    <option value="ongoing">Devam Ediyor</option>
+                                    <option value="completed">Tamamlandı</option>
+                                    <option value="planned">Planlanıyor</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="projImage" style="display: block; margin-bottom: 8px; font-weight: 500;">Resim URL / Görsel</label>
+                                <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
+                                    <input type="text" id="projImage" class="form-control" placeholder="Görsel yolu veya boş bırakın" style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+                                    <label class="btn btn-secondary" style="margin: 0; padding: 10px 16px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; border-radius: 6px;">
+                                        <i class="fa-solid fa-folder-open"></i> Göz At...
+                                        <input type="file" id="projImageFile" accept="image/*" style="display: none;">
+                                    </label>
+                                </div>
+                                <div id="projImagePreviewContainer" style="display: none; margin-top: 8px; position: relative; width: 120px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color);">
+                                    <img id="projImagePreview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    <button type="button" id="removeProjImageBtn" style="position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fa-solid fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="projDesc" style="display: block; margin-bottom: 8px; font-weight: 500;">Açıklama</label>
+                                <textarea id="projDesc" class="form-control" rows="5" placeholder="Proje ayrıntıları ve amacı..." style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); resize: none;" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="padding: 12px 24px; background-color: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                <i class="fa-solid fa-plus"></i> Projeyi Ekle
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tab: Slider Management -->
+                <div class="tab-content" id="sliderTab">
+                    <div class="admin-card" style="max-width: 800px;">
+                        <h3><i class="fa-solid fa-sliders" style="color: var(--primary);"></i> Slider Görseli / Slayt Tanımla</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Buradan ekleyeceğiniz slaytlar, ana sayfadaki büyük banner slider alanında anında ve dinamik olarak listelenecektir.
+                        </p>
+                        
+                        <div class="alert-success" id="sliderSuccessAlert" style="display: none; padding: 12px; background-color: #d1fae5; color: #065f46; border-radius: 8px; margin-bottom: 20px;">
+                            <i class="fa-solid fa-circle-check"></i> Slayt başarıyla kaydedildi!
+                        </div>
+
+                        <form id="addSliderForm" class="admin-form">
+                            <input type="hidden" id="editSliderId" value="">
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="sliderTitle" style="display: block; margin-bottom: 8px; font-weight: 500;">Slayt Başlığı</label>
+                                <input type="text" id="sliderTitle" class="form-control" placeholder="Örn: Engelsiz Yarınları Birlikte İnşa Edelim!" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="sliderCategory" style="display: block; margin-bottom: 8px; font-weight: 500;">Kategori / Etiket</label>
+                                <input type="text" id="sliderCategory" class="form-control" placeholder="Örn: Kurumsal, Duyuru, Sosyal" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="sliderLink" style="display: block; margin-bottom: 8px; font-weight: 500;">Hedef URL / Yönlendirme Linki (İsteğe Bağlı)</label>
+                                <input type="text" id="sliderLink" class="form-control" placeholder="Örn: haber-detay.html?id=ann-123 veya # veya boş bırakın" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="sliderImage" style="display: block; margin-bottom: 8px; font-weight: 500;">Slayt Arka Plan Görseli</label>
+                                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                                    <input type="text" id="sliderImage" class="form-control" placeholder="Görsel yolu veya Base64..." style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                                    <button type="button" id="cropSliderImageBtn" class="btn btn-outline" style="padding: 10px 14px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; font-weight: 600;" title="Slayt Görselini Kırp">
+                                        <i class="fa-solid fa-crop-simple" style="color: var(--primary);"></i> Görseli Kırp
+                                    </button>
+                                    <label class="btn btn-secondary" style="margin: 0; padding: 10px 16px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; border-radius: 6px;">
+                                        <i class="fa-solid fa-folder-open"></i> Göz At...
+                                        <input type="file" id="sliderImageFile" accept="image/*" style="display: none;">
+                                    </label>
+                                </div>
+                                <div id="sliderImagePreviewContainer" style="display: none; margin-top: 8px; position: relative; width: 160px; height: 90px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color);">
+                                    <img id="sliderImagePreview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    <button type="button" id="removeSliderImageBtn" style="position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fa-solid fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="sliderDesc" style="display: block; margin-bottom: 8px; font-weight: 500;">Açıklama / Alt Başlık Metni</label>
+                                <textarea id="sliderDesc" class="form-control" rows="4" placeholder="Slaytta görünecek kısa açıklama metni..." style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); resize: none;" required></textarea>
+                            </div>
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <button type="submit" class="btn btn-primary" id="submitSliderBtn" style="padding: 12px 24px; background-color: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                    <i class="fa-solid fa-plus"></i> Slaytı Ekle
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="cancelEditSliderBtn" style="display: none; padding: 12px 24px; font-weight: 600; border-radius: 6px; border: none; cursor: pointer;">
+                                    <i class="fa-solid fa-times"></i> İptal Et
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-card" style="margin-top: 32px;">
+                        <h3><i class="fa-solid fa-list" style="color: var(--primary);"></i> Yayındaki Slider Slaytları</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Daha önce eklenmiş olan slider slaytlarını aşağıdan görüntüleyebilir, düzenleyebilir veya silebilirsiniz.
+                        </p>
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Görsel</th>
+                                        <th>Başlık</th>
+                                        <th>Kategori</th>
+                                        <th>Yönlendirme Linki</th>
+                                        <th>İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sliderTableBody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Instagram Posts Management -->
+                <div class="tab-content" id="instagramTab">
+                    <div class="admin-card" style="max-width: 800px;">
+                        <h3><i class="fa-brands fa-instagram" style="color: #e1306c;"></i> Öne Çıkan Instagram Paylaşımı Tanımla</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Buradan ekleyeceğiniz Instagram / sosyal medya paylaşımları, ana sayfadaki "Öne Çıkan Instagram Paylaşımlarımız" alanında yan yana kaydırılabilir (scrollable) olarak listelenecektir. En fazla 10 adet eklenebilir.
+                        </p>
+                        
+                        <div class="alert-success" id="instagramSuccessAlert" style="display: none; padding: 12px; background-color: #d1fae5; color: #065f46; border-radius: 8px; margin-bottom: 20px;">
+                            <i class="fa-solid fa-circle-check"></i> Instagram paylaşımı başarıyla kaydedildi!
+                        </div>
+
+                        <form id="addInstagramForm" class="admin-form">
+                            <input type="hidden" id="editInstagramId" value="">
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="instaTitle" style="display: block; margin-bottom: 8px; font-weight: 500;">Paylaşım Başlığı</label>
+                                <input type="text" id="instaTitle" class="form-control" placeholder="Örn: Genel Başkanımızla Röportaj Videosu" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="instaLink" style="display: block; margin-bottom: 8px; font-weight: 500;">Instagram Paylaşım Linki (Reel / Post URL)</label>
+                                <input type="url" id="instaLink" class="form-control" placeholder="Örn: https://www.instagram.com/reels/DaF2NcZqZkv/" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="instaUsername" style="display: block; margin-bottom: 8px; font-weight: 500;">Kullanıcı Adı</label>
+                                <input type="text" id="instaUsername" class="form-control" value="@koprusu.gonul" placeholder="Örn: @koprusu.gonul" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="instaImage" style="display: block; margin-bottom: 8px; font-weight: 500;">Kapak Görseli</label>
+                                <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
+                                    <input type="text" id="instaImage" class="form-control" placeholder="Görsel yolu (örn: cover-kamp-tanitim-videosu.webp) veya boş bırakın" style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                                    <label class="btn btn-secondary" style="margin: 0; padding: 10px 16px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; border-radius: 6px;">
+                                        <i class="fa-solid fa-folder-open"></i> Göz At...
+                                        <input type="file" id="instaImageFile" accept="image/*" style="display: none;">
+                                    </label>
+                                </div>
+                                <div id="instaImagePreviewContainer" style="display: none; margin-top: 8px; position: relative; width: 100px; height: 160px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color);">
+                                    <img id="instaImagePreview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                    <button type="button" id="removeInstaImageBtn" style="position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;"><i class="fa-solid fa-times"></i></button>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <button type="submit" class="btn btn-primary" id="submitInstaBtn" style="padding: 12px 24px; background-color: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                    <i class="fa-solid fa-plus"></i> Paylaşım Ekle
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="cancelEditInstaBtn" style="display: none; padding: 12px 24px; font-weight: 600; border-radius: 6px; border: none; cursor: pointer;">
+                                    <i class="fa-solid fa-times"></i> İptal Et
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-card" style="margin-top: 32px;">
+                        <h3><i class="fa-solid fa-list" style="color: var(--primary);"></i> Kayıtlı Instagram Paylaşımları</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Eklenmiş olan Instagram paylaşımlarını aşağıdan görüntüleyebilir, düzenleyebilir veya silebilirsiniz (en fazla 10 adet).
+                        </p>
+                        <div class="table-responsive">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Görsel (9:16)</th>
+                                        <th>Başlık</th>
+                                        <th>Kullanıcı</th>
+                                        <th>Link</th>
+                                        <th>İşlemler</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="instagramTableBody">
+                                    <!-- Dynamic -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Settings (Password Change) -->
+                <div class="tab-content" id="settingsTab">
+                    <div class="admin-card" style="max-width: 800px;">
+                        <h3><i class="fa-solid fa-key" style="color: var(--primary);"></i> Yönetici Şifresini Değiştir</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;">
+                            Güvenliğiniz için yönetici paneli giriş şifrenizi buradan değiştirebilirsiniz.
+                        </p>
+                        
+                        <div class="alert-success" id="settingsSuccessAlert" style="display: none; padding: 12px; background-color: #d1fae5; color: #065f46; border-radius: 8px; margin-bottom: 20px;">
+                            <i class="fa-solid fa-circle-check"></i> Şifreniz başarıyla güncellendi!
+                        </div>
+                        <div class="alert-danger" id="settingsErrorAlert" style="display: none; padding: 12px; background-color: #fee2e2; color: #b91c1c; border-radius: 8px; margin-bottom: 20px;">
+                            <i class="fa-solid fa-circle-xmark"></i> Hata oluştu. Lütfen bilgileri kontrol edin.
+                        </div>
+
+                        <form id="changePasswordForm" class="admin-form">
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="currentPassword" style="display: block; margin-bottom: 8px; font-weight: 500;">Mevcut Şifre</label>
+                                <input type="password" id="currentPassword" class="form-control" placeholder="Mevcut şifreniz" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="newPassword" style="display: block; margin-bottom: 8px; font-weight: 500;">Yeni Şifre</label>
+                                <input type="password" id="newPassword" class="form-control" placeholder="Yeni şifreniz" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label for="newPasswordConfirm" style="display: block; margin-bottom: 8px; font-weight: 500;">Yeni Şifre (Tekrar)</label>
+                                <input type="password" id="newPasswordConfirm" class="form-control" placeholder="Yeni şifrenizi tekrar girin" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="padding: 12px 24px; background-color: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                <i class="fa-solid fa-save"></i> Şifreyi Güncelle
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    <script src="../js/auth-shared.js"></script>
+    <script src="script.js"></script>
+
+    <!-- Image Cropping Modal -->
+    <div id="cropperModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 99999; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px);">
+        <div style="background: var(--card-bg); border-radius: 20px; border: 1px solid var(--border-color); width: 100%; max-width: 600px; padding: 24px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-crop-simple" style="color: var(--primary);"></i> Görseli Kırp & Ayarla
+                </h3>
+                <button type="button" id="closeCropperModalBtn" style="background: none; border: none; font-size: 1.2rem; color: var(--text-muted); cursor: pointer; padding: 4px;"><i class="fa-solid fa-times"></i></button>
+            </div>
+            
+            <!-- Image Area -->
+            <div style="width: 100%; height: 350px; background: #000; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                <img id="cropperImage" src="" style="max-width: 100%; max-height: 100%; display: block;">
+            </div>
+
+            <!-- Aspect Ratio Selector & Controls -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <label for="cropperAspectRatio" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">En-Boy Oranı:</label>
+                    <select id="cropperAspectRatio" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.8rem; outline: none;">
+                        <option value="1.5">1.5 : 1 (Kartlar İçin İdeal)</option>
+                        <option value="1.7777777777777777">16 : 9 (Geniş Ekran)</option>
+                        <option value="0.5625">9 : 16 (Dikey Video / Reel)</option>
+                        <option value="1">1 : 1 (Kare)</option>
+                        <option value="NaN">Serbest</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="cropperZoomInBtn" class="btn btn-secondary" style="padding: 8px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; box-shadow: none;" title="Yakınlaştır"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                    <button type="button" id="cropperZoomOutBtn" class="btn btn-secondary" style="padding: 8px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; box-shadow: none;" title="Uzaklaştır"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                    <button type="button" id="cropperRotateBtn" class="btn btn-secondary" style="padding: 8px 12px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 4px; box-shadow: none;" title="Döndür"><i class="fa-solid fa-rotate"></i></button>
+                </div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div style="display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                <button type="button" id="cropperCancelBtn" class="btn btn-secondary" style="padding: 10px 20px;">İptal</button>
+                <button type="button" id="cropperSaveBtn" class="btn btn-primary" style="padding: 10px 20px; background-color: var(--primary); color: white;"><i class="fa-solid fa-check"></i> Kırp ve Kaydet</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
