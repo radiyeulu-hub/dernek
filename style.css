@@ -4032,7 +4032,7 @@ body.dark-mode .pdf-meta {
     top: 50%;
     width: max-content;
     will-change: transform;
-    animation: ticker-slide 65s linear infinite;
+    animation: ticker-slide 220s linear infinite;
     gap: 50px;
     padding-left: 100%; /* Starts scrolling exactly from the right edge */
 }
@@ -4110,7 +4110,7 @@ body.dark-mode .news-ticker-bar {
 .news-slider-track {
     display: flex;
     height: 100%;
-    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .news-slide {
     flex: 0 0 100%;

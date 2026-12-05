@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
             slides[currentSlide].classList.remove('active');
             currentSlide = (currentSlide + 1) % slides.length;
             slides[currentSlide].classList.add('active');
-        }, 4000); // Switch every 4 seconds
+        }, 6500); // Switch every 6.5 seconds
     }
 
     // 6. Scroll Progress Bar
@@ -768,7 +768,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.newsSliderInterval) clearInterval(window.newsSliderInterval);
                 window.newsSliderInterval = setInterval(() => {
                     updateSlider(currentNewsSlide + 1);
-                }, 5000);
+                }, 9000);
             };
 
             const updateSlider = (index) => {
@@ -833,6 +833,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         startAutoSlide();
                     });
                 }
+
+                // Fare manşetin üzerindeyken geçişi durdur, çekilince devam ettir
+                container.onmouseenter = () => {
+                    if (window.newsSliderInterval) clearInterval(window.newsSliderInterval);
+                };
+                container.onmouseleave = () => {
+                    startAutoSlide();
+                };
             }
 
             startAutoSlide();
@@ -888,8 +896,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const prefix = isSubDir ? '../' : '';
                 
                 tickerContent.innerHTML = '';
-                // En yeni eklenen haberler en başta görünecek şekilde sıralayalım (reverse)
-                announcements.slice().reverse().forEach(ann => {
+                // En yeni haberler en başta görünecek şekilde sırala ve haber sayısına göre rahat okunacak hızda akıt
+                announcements.forEach(ann => {
                     const link = ann.link || `${prefix}haber-detay.html?id=${ann.id}`;
                     const dateParts = ann.date ? ann.date.split('-') : [];
                     const formattedDate = dateParts.length === 3 ? `[${dateParts[2]}.${dateParts[1]}.${dateParts[0]}]` : `[${ann.date || ''}]`;
@@ -899,6 +907,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     a.innerHTML = `<span class="ticker-date">${formattedDate}</span> ${ann.title}`;
                     tickerContent.appendChild(a);
                 });
+                const durationSec = Math.max(90, announcements.length * 12);
+                tickerContent.style.animationDuration = `${durationSec}s`;
             }
         }
     };
