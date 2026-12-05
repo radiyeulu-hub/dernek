@@ -33,14 +33,6 @@ if (!defined('SECURE_API')) {
     ],
     "announcements": [
         {
-            "id": "ann-engelliler-gunu-deneme",
-            "title": "Engelliler Günü Deneme",
-            "category": "Kurumsal",
-            "content": "Denemelerde başarılı olalım.",
-            "image": "cover-engelliler-gunu-deneme.jpg",
-            "date": "2026-12-05"
-        },
-        {
             "id": "ann-3-aralik-dunya-engelliler-gunu",
             "title": "3 Aralık Dünya Engelliler Günü",
             "category": "Farkındalık",
@@ -285,15 +277,6 @@ if (!defined('SECURE_API')) {
         }
     ],
     "slider_items": [
-        {
-            "id": "slide-engelliler-gunu-deneme",
-            "title": "Engelliler Günü Deneme",
-            "category": "Kurumsal",
-            "content": "Denemelerde başarılı olalım.",
-            "image": "cover-engelliler-gunu-deneme.jpg",
-            "date": "2026-12-05",
-            "link": "haber-detay.html?id=ann-engelliler-gunu-deneme"
-        },
         {
             "id": "slide-3-aralik-dunya-engelliler-gunu",
             "title": "3 Aralık Dünya Engelliler Günü",

@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "6";
+const DB_VERSION = "7";
 const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
@@ -32,30 +32,6 @@ const DEFAULT_MEMBERS = [
 ];
 
 const DEFAULT_ANNOUNCEMENTS = [
-    {
-        id: "ann-engelliler-gunu-deneme",
-        title: "Engelliler Günü Deneme",
-        category: "Kurumsal",
-        content: "Denemelerde başarılı olalım.",
-        image: "cover-engelliler-gunu-deneme.jpg",
-        date: "2026-12-05"
-    },
-    {
-        id: "ann-deneme-haber-4-aralik",
-        title: "Deneme Haber",
-        category: "Kurumsal",
-        content: "4 Aralık güzel geçti.",
-        image: "cover-deneme-haber.jpg",
-        date: "2026-12-04"
-    },
-    {
-        id: "ann-deneme-haberi",
-        title: "Deneme Haberi",
-        category: "Kurumsal",
-        content: "Bu haber, sitenin haber ekleme akışını denemek amacıyla eklenmiştir.",
-        image: "cover-3-aralik-dunya-engelliler-gunu.webp",
-        date: "2026-12-05"
-    },
     {
         id: "ann-3-aralik-dunya-engelliler-gunu",
         title: "3 Aralık Dünya Engelliler Günü",
@@ -305,15 +281,6 @@ const DEFAULT_SUGGESTIONS = [
 
 const DEFAULT_SLIDES = [
     {
-        id: "slide-engelliler-gunu-deneme",
-        title: "Engelliler Günü Deneme",
-        category: "Kurumsal",
-        content: "Denemelerde başarılı olalım.",
-        image: "cover-engelliler-gunu-deneme.jpg",
-        date: "2026-12-05",
-        link: "haber-detay.html?id=ann-engelliler-gunu-deneme"
-    },
-    {
         id: "slide-3-aralik-dunya-engelliler-gunu",
         title: "3 Aralık Dünya Engelliler Günü",
         category: "Farkındalık",
@@ -438,12 +405,24 @@ const DEFAULT_INSTAGRAM_POSTS = [
     }
 ];
 
+const REMOVED_TEST_IDS = new Set([
+    "ann-engelliler-gunu-deneme",
+    "ann-deneme-haber-4-aralik",
+    "ann-deneme-haberi",
+    "slide-engelliler-gunu-deneme",
+    "slide-ann-engelliler-gunu-deneme",
+    "slide-ann-deneme-haber-4-aralik",
+    "slide-ann-deneme-haberi"
+]);
+
 // Varsayılan haberlerin görsellerini, ek görsellerini ve bağlantılarını koruyan birleştirici
 function mergeAnnouncementsWithDefaults(incomingList) {
     if (!Array.isArray(incomingList) || incomingList.length === 0) {
         return DEFAULT_ANNOUNCEMENTS;
     }
-    const merged = incomingList.map(item => {
+    const merged = incomingList
+        .filter(item => !REMOVED_TEST_IDS.has(item.id))
+        .map(item => {
         const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === item.id || d.title === item.title);
         if (def) {
             return {
@@ -483,7 +462,9 @@ function mergeSlidesWithDefaults(incomingSlides) {
     if (!Array.isArray(incomingSlides) || incomingSlides.length === 0) {
         return DEFAULT_SLIDES;
     }
-    const merged = incomingSlides.map(item => {
+    const merged = incomingSlides
+        .filter(item => !REMOVED_TEST_IDS.has(item.id))
+        .map(item => {
         const def = DEFAULT_SLIDES.find(d => d.id === item.id || d.title === item.title);
         if (def) {
             return {
