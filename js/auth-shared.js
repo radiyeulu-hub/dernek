@@ -33,6 +33,14 @@ const DEFAULT_MEMBERS = [
 
 const DEFAULT_ANNOUNCEMENTS = [
     {
+        id: "ann-deneme-haber-4-aralik",
+        title: "Deneme Haber",
+        category: "Kurumsal",
+        content: "4 Aralık güzel geçti.",
+        image: "cover-deneme-haber.jpg",
+        date: "2026-12-04"
+    },
+    {
         id: "ann-deneme-haberi",
         title: "Deneme Haberi",
         category: "Kurumsal",
