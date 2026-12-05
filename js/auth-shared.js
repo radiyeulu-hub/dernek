@@ -33,6 +33,14 @@ const DEFAULT_MEMBERS = [
 
 const DEFAULT_ANNOUNCEMENTS = [
     {
+        id: "ann-deneme-haberi",
+        title: "Deneme Haberi",
+        category: "Kurumsal",
+        content: "Bu haber, sitenin haber ekleme akışını denemek amacıyla eklenmiştir.",
+        image: "cover-3-aralik-dunya-engelliler-gunu.webp",
+        date: "2026-12-05"
+    },
+    {
         id: "ann-3-aralik-dunya-engelliler-gunu",
         title: "3 Aralık Dünya Engelliler Günü",
         category: "Farkındalık",
