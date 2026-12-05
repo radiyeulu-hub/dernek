@@ -487,12 +487,32 @@ document.addEventListener("DOMContentLoaded", () => {
                 const id = btn.getAttribute("data-id");
                 if (confirm("Bu duyuruyu silmek istediğinizden emin misiniz?")) {
                     const allAnnouncements = JSON.parse(localStorage.getItem("announcements") || "[]");
+                    const deletedAnn = allAnnouncements.find(ann => ann.id === id);
                     const updatedAnnouncements = allAnnouncements.filter(ann => ann.id !== id);
                     localStorage.setItem("announcements", JSON.stringify(updatedAnnouncements));
 
-                    // İlgili slayt varsa onu da sil
+                    // Silinen duyuru ID'sini kaydet (sayfa yenilenince varsayılandan geri gelmemesi için)
+                    const deletedAnnIds = JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]");
+                    if (!deletedAnnIds.includes(id)) {
+                        deletedAnnIds.push(id);
+                        localStorage.setItem("deleted_announcement_ids", JSON.stringify(deletedAnnIds));
+                    }
+
+                    // İlgili slayt varsa onu da sil ve silinen slaytlara kaydet
                     const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
-                    const updatedSlides = allSlides.filter(s => s.id !== "slide-" + id && !(s.link && s.link.includes(id)));
+                    const deletedSlideIds = JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]");
+                    const updatedSlides = allSlides.filter(s => {
+                        const isMatchingSlide =
+                            s.id === "slide-" + id ||
+                            (s.link && s.link.includes(id)) ||
+                            (deletedAnn && s.title === deletedAnn.title) ||
+                            (deletedAnn && deletedAnn.link && s.link === deletedAnn.link);
+                        if (isMatchingSlide && !deletedSlideIds.includes(s.id)) {
+                            deletedSlideIds.push(s.id);
+                        }
+                        return !isMatchingSlide;
+                    });
+                    localStorage.setItem("deleted_slide_ids", JSON.stringify(deletedSlideIds));
                     localStorage.setItem("slider_items", JSON.stringify(updatedSlides));
 
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
@@ -609,6 +629,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
                     const updatedSlides = allSlides.filter(s => s.id !== id);
                     localStorage.setItem("slider_items", JSON.stringify(updatedSlides));
+
+                    const deletedSlideIds = JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]");
+                    if (!deletedSlideIds.includes(id)) {
+                        deletedSlideIds.push(id);
+                        localStorage.setItem("deleted_slide_ids", JSON.stringify(deletedSlideIds));
+                    }
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     if (document.getElementById("editSliderId").value === id) {
                         resetSliderForm();

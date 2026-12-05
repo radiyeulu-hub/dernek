@@ -194,6 +194,8 @@ switch ($action) {
         if (isset($input['slider_items'])) $db['slider_items'] = $input['slider_items'];
         if (isset($input['instagram_posts'])) $db['instagram_posts'] = $input['instagram_posts'];
         if (isset($input['projects'])) $db['projects'] = $input['projects'];
+        if (isset($input['deleted_announcement_ids'])) $db['deleted_announcement_ids'] = $input['deleted_announcement_ids'];
+        if (isset($input['deleted_slide_ids'])) $db['deleted_slide_ids'] = $input['deleted_slide_ids'];
         if (isset($input['admin_password'])) $db['admin_password'] = $input['admin_password'];
         
         if (save_db($db)) {

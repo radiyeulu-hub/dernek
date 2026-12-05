@@ -417,11 +417,15 @@ const REMOVED_TEST_IDS = new Set([
 
 // Varsayılan haberlerin görsellerini, ek görsellerini ve bağlantılarını koruyan birleştirici
 function mergeAnnouncementsWithDefaults(incomingList) {
+    const deletedIds = new Set(JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]"));
     if (!Array.isArray(incomingList) || incomingList.length === 0) {
+        if (deletedIds.size > 0) {
+            return DEFAULT_ANNOUNCEMENTS.filter(d => !deletedIds.has(d.id));
+        }
         return DEFAULT_ANNOUNCEMENTS;
     }
     const merged = incomingList
-        .filter(item => !REMOVED_TEST_IDS.has(item.id))
+        .filter(item => !REMOVED_TEST_IDS.has(item.id) && !deletedIds.has(item.id))
         .map(item => {
         const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === item.id || d.title === item.title);
         if (def) {
@@ -437,8 +441,9 @@ function mergeAnnouncementsWithDefaults(incomingList) {
         }
         return item;
     });
-    // Varsayılan listede olup mevcut listede eksik olan haberleri de ekle
+    // Varsayılan listede olup mevcut listede eksik olan (ve silinmemiş) haberleri de ekle
     DEFAULT_ANNOUNCEMENTS.forEach(def => {
+        if (deletedIds.has(def.id)) return;
         const exists = merged.some(m => m.id === def.id || m.title === def.title);
         if (!exists) {
             merged.push(def);
@@ -459,11 +464,15 @@ function mergeAnnouncementsWithDefaults(incomingList) {
 }
 
 function mergeSlidesWithDefaults(incomingSlides) {
+    const deletedSlideIds = new Set(JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]"));
     if (!Array.isArray(incomingSlides) || incomingSlides.length === 0) {
+        if (deletedSlideIds.size > 0) {
+            return DEFAULT_SLIDES.filter(d => !deletedSlideIds.has(d.id));
+        }
         return DEFAULT_SLIDES;
     }
     const merged = incomingSlides
-        .filter(item => !REMOVED_TEST_IDS.has(item.id))
+        .filter(item => !REMOVED_TEST_IDS.has(item.id) && !deletedSlideIds.has(item.id))
         .map(item => {
         const def = DEFAULT_SLIDES.find(d => d.id === item.id || d.title === item.title);
         if (def) {
@@ -477,6 +486,7 @@ function mergeSlidesWithDefaults(incomingSlides) {
         return item;
     });
     DEFAULT_SLIDES.forEach(def => {
+        if (deletedSlideIds.has(def.id)) return;
         const exists = merged.some(m => m.id === def.id || m.title === def.title);
         if (!exists) {
             merged.push(def);
@@ -573,6 +583,14 @@ async function syncDataFromServer() {
 }
 
 function saveLocalData(data) {
+    if (Array.isArray(data.deleted_announcement_ids)) {
+        const localDel = JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]");
+        localStorage.setItem("deleted_announcement_ids", JSON.stringify([...new Set([...localDel, ...data.deleted_announcement_ids])]));
+    }
+    if (Array.isArray(data.deleted_slide_ids)) {
+        const localDelSlides = JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]");
+        localStorage.setItem("deleted_slide_ids", JSON.stringify([...new Set([...localDelSlides, ...data.deleted_slide_ids])]));
+    }
     if (data.members) localStorage.setItem("members", JSON.stringify(data.members));
     if (data.announcements) localStorage.setItem("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(data.announcements)));
     if (data.comments) localStorage.setItem("comments", JSON.stringify(data.comments));
@@ -600,6 +618,8 @@ async function uploadDataToCloud() {
         slider_items: JSON.parse(localStorage.getItem("slider_items") || JSON.stringify(DEFAULT_SLIDES)),
         instagram_posts: JSON.parse(localStorage.getItem("instagram_posts") || JSON.stringify(DEFAULT_INSTAGRAM_POSTS)),
         projects: JSON.parse(localStorage.getItem("projects") || JSON.stringify(DEFAULT_PROJECTS)),
+        deleted_announcement_ids: JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]"),
+        deleted_slide_ids: JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]"),
         admin_password: localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD
     };
     try {
