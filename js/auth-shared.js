@@ -33,6 +33,14 @@ const DEFAULT_MEMBERS = [
 
 const DEFAULT_ANNOUNCEMENTS = [
     {
+        id: "ann-engelliler-gunu-deneme",
+        title: "Engelliler Günü Deneme",
+        category: "Kurumsal",
+        content: "Denemelerde başarılı olalım.",
+        image: "cover-engelliler-gunu-deneme.jpg",
+        date: "2026-12-05"
+    },
+    {
         id: "ann-deneme-haber-4-aralik",
         title: "Deneme Haber",
         category: "Kurumsal",
@@ -243,6 +251,15 @@ const DEFAULT_SUGGESTIONS = [
 
 const DEFAULT_SLIDES = [
     {
+        id: "slide-engelliler-gunu-deneme",
+        title: "Engelliler Günü Deneme",
+        category: "Kurumsal",
+        content: "Denemelerde başarılı olalım.",
+        image: "cover-engelliler-gunu-deneme.jpg",
+        date: "2026-12-05",
+        link: "haber-detay.html?id=ann-engelliler-gunu-deneme"
+    },
+    {
         id: "slide-3-aralik-dunya-engelliler-gunu",
         title: "3 Aralık Dünya Engelliler Günü",
         category: "Farkındalık",
@@ -341,7 +358,16 @@ function mergeAnnouncementsWithDefaults(incomingList) {
         }
     });
     // Tarihe göre en yeniden en eskiye sırala
-    merged.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    merged.sort((a, b) => {
+        const dateCmp = (b.date || "").localeCompare(a.date || "");
+        if (dateCmp !== 0) return dateCmp;
+        const idxA = DEFAULT_ANNOUNCEMENTS.findIndex(d => d.id === a.id);
+        const idxB = DEFAULT_ANNOUNCEMENTS.findIndex(d => d.id === b.id);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA === -1 && idxB !== -1) return -1;
+        if (idxA !== -1 && idxB === -1) return 1;
+        return 0;
+    });
     return merged;
 }
 
