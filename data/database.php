@@ -33,15 +33,6 @@ if (!defined('SECURE_API')) {
     ],
     "announcements": [
         {
-            "id": "ann-3-aralik-dunya-engelliler-gunu",
-            "title": "3 Aralık Dünya Engelliler Günü",
-            "category": "Farkındalık",
-            "content": "Engellilik bir eksiklik değil, hayatın farklı bir gerçeğidir. Her birey gibi engelli bireylerin de eşit haklara sahip olduğu, sevgiye, saygıya ve anlayışa layık olduğu unutulmamalıdır.\\n\\n3 Aralık Dünya Engelliler Günü, engelli bireylerin yaşadığı zorluklara dikkat çekmek, toplumsal farkındalığı artırmak ve herkes için daha erişilebilir, eşit ve engelsiz bir dünya oluşturmak amacıyla kutlanmaktadır.\\n\\nUnutmayalım ki asıl engel, insanların önüne koyduğumuz fiziksel ve zihinsel engellerdir. Önemli olan farklılıklarımızı kabul etmek, birbirimize destek olmak ve kimseyi dışlamadan birlikte yaşamayı öğrenmektir.\\n\\nEngelleri sevgiyle, saygıyla ve dayanışmayla aşabiliriz. Çünkü engelsiz bir dünya, herkesin eşit fırsatlara sahip olduğu bir dünyadır.\\n\\nTüm engelli bireylerin 3 Aralık Dünya Engelliler Günü kutlu olsun!",
-            "image": "cover-3-aralik-dunya-engelliler-gunu.webp",
-            "date": "2026-12-03",
-            "link": "haber-3-aralik-dunya-engelliler-gunu.html"
-        },
-        {
             "id": "ann-politika-belgesi-engelli-haklari",
             "title": "Gönül Köprüsü'nden Engelli Hakları İçin Kapsamlı Politika Belgesi",
             "category": "Kurumsal",
@@ -277,15 +268,6 @@ if (!defined('SECURE_API')) {
         }
     ],
     "slider_items": [
-        {
-            "id": "slide-3-aralik-dunya-engelliler-gunu",
-            "title": "3 Aralık Dünya Engelliler Günü",
-            "category": "Farkındalık",
-            "content": "Engellilik bir eksiklik değil, hayatın farklı bir gerçeğidir. Her birey gibi engelli bireylerin de eşit haklara sahip olduğu, sevgiye, saygıya ve anlayışa layık olduğu unutulmamalıdır.",
-            "image": "cover-3-aralik-dunya-engelliler-gunu.webp",
-            "date": "2026-12-03",
-            "link": "haber-3-aralik-dunya-engelliler-gunu.html"
-        },
         {
             "id": "slide-politika-belgesi-engelli-haklari",
             "title": "Gönül Köprüsü'nden Engelli Hakları İçin Kapsamlı Politika Belgesi",

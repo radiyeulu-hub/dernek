@@ -59,8 +59,11 @@ const server = http.createServer((req, res) => {
                 }
 
                 const fileContent = fs.readFileSync(AUTH_SHARED_PATH, 'utf8');
-                const funcMarker = '// LocalStorage başlatma fonksiyonu';
-                const markerIndex = fileContent.indexOf(funcMarker);
+                const funcMarker = '// === VERITABANI FONKSIYONLARI BASLANGICI ===';
+                const fallbackMarker = '// LocalStorage başlatma fonksiyonu';
+                const markerIndex = fileContent.indexOf(funcMarker) !== -1
+                    ? fileContent.indexOf(funcMarker)
+                    : fileContent.indexOf(fallbackMarker);
 
                 if (markerIndex === -1) {
                     res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -100,7 +103,7 @@ ${functionsSection}`;
 
                 // Git add, commit ve push işlemlerini çalıştır
                 const { exec } = require('child_process');
-                exec('git add js/auth-shared.js && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git push', (gitErr, stdout, stderr) => {
+                exec('git add js/auth-shared.js && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git push origin main', (gitErr, stdout, stderr) => {
                     if (gitErr) {
                         console.error('[Sunucu] Git push başarısız oldu:', gitErr);
                         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -121,7 +124,8 @@ ${functionsSection}`;
     }
 
     // Static files server
-    let filePath = path.join(__dirname, req.url === '/' ? 'index.html' : req.url);
+    const cleanUrl = decodeURIComponent(req.url.split('?')[0]);
+    let filePath = path.join(__dirname, cleanUrl === '/' ? 'index.html' : cleanUrl);
     
     // Support clean URLs (e.g. /hakkimizda -> hakkimizda.html)
     if (!path.extname(filePath)) {
