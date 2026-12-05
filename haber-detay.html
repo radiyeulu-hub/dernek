@@ -184,18 +184,16 @@
                 imagePath = imagePath.substring(3);
             }
 
-            // Ek resim tanımları ve konumları
-            const extraImages = {
-                1: ann.image1,
-                2: ann.image2,
-                3: ann.image3
-            };
-            const extraPositions = {
-                1: ann.image1Position || 'gallery',
-                2: ann.image2Position || 'gallery',
-                3: ann.image3Position || 'gallery'
-            };
-            const usedImages = { 1: false, 2: false, 3: false };
+            // Ek resim tanımları ve konumları (1'den 7'ye kadar)
+            const MAX_EXTRA_IMAGES = 7;
+            const extraImages = {};
+            const extraPositions = {};
+            const usedImages = {};
+            for (let i = 1; i <= MAX_EXTRA_IMAGES; i++) {
+                extraImages[i] = ann[`image${i}`];
+                extraPositions[i] = ann[`image${i}Position`] || 'gallery';
+                usedImages[i] = false;
+            }
 
             // Helper to get formatted image element
             const getInlineImgHTML = (index) => {
@@ -218,16 +216,16 @@
             const paragraphs = ann.content.split('\n').map(p => p.trim()).filter(p => p);
 
             // Metnin en üstüne gelmesi gereken ek görseller
-            for (let i = 1; i <= 3; i++) {
+            for (let i = 1; i <= MAX_EXTRA_IMAGES; i++) {
                 if (extraImages[i] && extraPositions[i] === 'top') {
                     bodyHTML += getInlineImgHTML(i);
                 }
             }
 
             paragraphs.forEach((paraText, index) => {
-                // [RESIM1], [RESIM2], [RESIM3] tespiti
+                // [RESIM1] .. [RESIM7] tespiti
                 let foundPlaceholder = false;
-                for (let i = 1; i <= 3; i++) {
+                for (let i = 1; i <= MAX_EXTRA_IMAGES; i++) {
                     const placeholder = `[RESIM${i}]`;
                     if (paraText.includes(placeholder)) {
                         bodyHTML += getInlineImgHTML(i);
@@ -240,12 +238,11 @@
                     bodyHTML += `<p style="margin-bottom: 20px;">${paraText}</p>`;
                 }
 
-                // Paragraf sonrası yerleşimleri (p1 -> 1. paragraftan sonra, p2 -> 2. paragraftan sonra)
+                // Paragraf sonrası yerleşimleri (p1..p4 -> 1..4. paragraftan sonra)
                 const currentParaNum = index + 1;
-                for (let i = 1; i <= 3; i++) {
+                for (let i = 1; i <= MAX_EXTRA_IMAGES; i++) {
                     if (extraImages[i] && !usedImages[i]) {
-                        if ((extraPositions[i] === 'p1' && currentParaNum === 1) || 
-                            (extraPositions[i] === 'p2' && currentParaNum === 2)) {
+                        if (extraPositions[i] === `p${currentParaNum}`) {
                             bodyHTML += getInlineImgHTML(i);
                         }
                     }
@@ -255,7 +252,7 @@
             // Kullanılmayan ek resimler varsa en alta galeri olarak ekleyelim
             let galleryHTML = '';
             let hasUnusedImages = false;
-            for (let i = 1; i <= 3; i++) {
+            for (let i = 1; i <= MAX_EXTRA_IMAGES; i++) {
                 if (extraImages[i] && !usedImages[i]) {
                     hasUnusedImages = true;
                     let cleanImgUrl = extraImages[i];

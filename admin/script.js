@@ -344,7 +344,9 @@ document.addEventListener("DOMContentLoaded", () => {
         el.value = "";
     };
 
-    ["annImage", "annImage1", "annImage2", "annImage3", "sliderImage", "instaImage", "projImage"].forEach(inputId => {
+    const EXTRA_ANN_IMAGE_COUNT = 7;
+
+    ["annImage", "annImage1", "annImage2", "annImage3", "annImage4", "annImage5", "annImage6", "annImage7", "sliderImage", "instaImage", "projImage"].forEach(inputId => {
         const el = document.getElementById(inputId);
         if (el) {
             el.addEventListener("input", () => {
@@ -362,12 +364,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const category = document.getElementById("annCategory").value;
             const image = getImageInputValue("annImage");
             const imagePosition = document.getElementById("annImagePosition").value;
-            const image1 = getImageInputValue("annImage1");
-            const image1Position = document.getElementById("annImage1Position").value;
-            const image2 = getImageInputValue("annImage2");
-            const image2Position = document.getElementById("annImage2Position").value;
-            const image3 = getImageInputValue("annImage3");
-            const image3Position = document.getElementById("annImage3Position").value;
+            const extraImgData = {};
+            for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
+                extraImgData[`image${i}`] = getImageInputValue(`annImage${i}`);
+                const posEl = document.getElementById(`annImage${i}Position`);
+                extraImgData[`image${i}Position`] = posEl ? posEl.value : "gallery";
+            }
             const content = document.getElementById("annContent").value.trim();
             const alertBox = document.getElementById("annSuccessAlert");
             const editId = editAnnIdInput ? editAnnIdInput.value : "";
@@ -384,12 +386,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     announcements[idx].category = category;
                     announcements[idx].image = image || "";
                     announcements[idx].imagePosition = imagePosition || "top";
-                    announcements[idx].image1 = image1 || "";
-                    announcements[idx].image1Position = image1Position || "gallery";
-                    announcements[idx].image2 = image2 || "";
-                    announcements[idx].image2Position = image2Position || "gallery";
-                    announcements[idx].image3 = image3 || "";
-                    announcements[idx].image3Position = image3Position || "gallery";
+                    for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
+                        announcements[idx][`image${i}`] = extraImgData[`image${i}`] || "";
+                        announcements[idx][`image${i}Position`] = extraImgData[`image${i}Position`] || "gallery";
+                    }
                     announcements[idx].content = content;
                     localStorage.setItem("announcements", JSON.stringify(announcements));
 
@@ -418,12 +418,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     content: content,
                     image: image || "",
                     imagePosition: imagePosition || "top",
-                    image1: image1 || "",
-                    image1Position: image1Position || "gallery",
-                    image2: image2 || "",
-                    image2Position: image2Position || "gallery",
-                    image3: image3 || "",
-                    image3Position: image3Position || "gallery",
+                    ...extraImgData,
                     date: new Date().toISOString().split('T')[0]
                 };
                 announcements.unshift(newAnn); // En üste ekle
@@ -475,7 +470,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (imagePosSelect) imagePosSelect.value = "top";
 
         // Ek resim önizleme sıfırla
-        for (let i = 1; i <= 3; i++) {
+        for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
             const extraContainer = document.getElementById(`annImage${i}PreviewContainer`);
             if (extraContainer) extraContainer.style.display = "none";
             const extraImg = document.getElementById(`annImage${i}Preview`);
@@ -583,12 +578,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     document.getElementById("annCategory").value = ann.category || "Kurumsal";
                     setImageInputValue("annImage", ann.image || "");
                     document.getElementById("annImagePosition").value = ann.imagePosition || "top";
-                    setImageInputValue("annImage1", ann.image1 || "");
-                    document.getElementById("annImage1Position").value = ann.image1Position || "gallery";
-                    setImageInputValue("annImage2", ann.image2 || "");
-                    document.getElementById("annImage2Position").value = ann.image2Position || "gallery";
-                    setImageInputValue("annImage3", ann.image3 || "");
-                    document.getElementById("annImage3Position").value = ann.image3Position || "gallery";
+                    for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
+                        setImageInputValue(`annImage${i}`, ann[`image${i}`] || "");
+                        const posEl = document.getElementById(`annImage${i}Position`);
+                        if (posEl) posEl.value = ann[`image${i}Position`] || "gallery";
+                    }
                     document.getElementById("annContent").value = ann.content;
                     if (editAnnIdInput) editAnnIdInput.value = ann.id;
 
@@ -602,7 +596,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                     // Ek resimler için önizlemeler
-                    for (let i = 1; i <= 3; i++) {
+                    for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
                         const extraContainer = document.getElementById(`annImage${i}PreviewContainer`);
                         const extraImg = document.getElementById(`annImage${i}Preview`);
                         const val = ann[`image${i}`];
@@ -1314,9 +1308,9 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     handleFileSelect("annImageFile", "annImage", "annImagePreviewContainer", "annImagePreview");
-    handleFileSelect("annImage1File", "annImage1", "annImage1PreviewContainer", "annImage1Preview");
-    handleFileSelect("annImage2File", "annImage2", "annImage2PreviewContainer", "annImage2Preview");
-    handleFileSelect("annImage3File", "annImage3", "annImage3PreviewContainer", "annImage3Preview");
+    for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
+        handleFileSelect(`annImage${i}File`, `annImage${i}`, `annImage${i}PreviewContainer`, `annImage${i}Preview`);
+    }
     handleFileSelect("projImageFile", "projImage", "projImagePreviewContainer", "projImagePreview");
     handleFileSelect("sliderImageFile", "sliderImage", "sliderImagePreviewContainer", "sliderImagePreview");
     handleFileSelect("instaImageFile", "instaImage", "instaImagePreviewContainer", "instaImagePreview");
@@ -1343,9 +1337,9 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     registerRemoveImageHandler("removeAnnImageBtn", "annImage", "annImagePreviewContainer", "annImagePreview", "annImageFile");
-    registerRemoveImageHandler("removeAnnImage1Btn", "annImage1", "annImage1PreviewContainer", "annImage1Preview", "annImage1File");
-    registerRemoveImageHandler("removeAnnImage2Btn", "annImage2", "annImage2PreviewContainer", "annImage2Preview", "annImage2File");
-    registerRemoveImageHandler("removeAnnImage3Btn", "annImage3", "annImage3PreviewContainer", "annImage3Preview", "annImage3File");
+    for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
+        registerRemoveImageHandler(`removeAnnImage${i}Btn`, `annImage${i}`, `annImage${i}PreviewContainer`, `annImage${i}Preview`, `annImage${i}File`);
+    }
     registerRemoveImageHandler("removeProjImageBtn", "projImage", "projImagePreviewContainer", "projImagePreview", "projImageFile");
     registerRemoveImageHandler("removeSliderImageBtn", "sliderImage", "sliderImagePreviewContainer", "sliderImagePreview", "sliderImageFile");
     registerRemoveImageHandler("removeInstaImageBtn", "instaImage", "instaImagePreviewContainer", "instaImagePreview", "instaImageFile");

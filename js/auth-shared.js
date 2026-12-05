@@ -421,6 +421,10 @@ function mergeAnnouncementsWithDefaults(incomingList) {
                 image1: item.image1 || def.image1,
                 image2: item.image2 || def.image2,
                 image3: item.image3 || def.image3,
+                image4: item.image4 || def.image4,
+                image5: item.image5 || def.image5,
+                image6: item.image6 || def.image6,
+                image7: item.image7 || def.image7,
                 link: item.link || def.link
             };
         }

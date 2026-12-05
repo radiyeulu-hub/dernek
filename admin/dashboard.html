@@ -318,10 +318,10 @@
                             <!-- Ek Görseller Bölümü -->
                             <div style="background-color: rgba(0, 0, 0, 0.02); padding: 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px;">
                                 <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                                    <i class="fa-solid fa-images" style="color: var(--primary);"></i> Ek Haber Görselleri (İsteğe Bağlı - En Fazla 3 Adet)
+                                    <i class="fa-solid fa-images" style="color: var(--primary);"></i> Ek Haber Görselleri (İsteğe Bağlı - En Fazla 7 Adet)
                                 </h4>
                                 <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.4;">
-                                    <strong>İpucu:</strong> Görsel konumunu aşağıdaki açılır kutulardan seçebilir veya metin içerisinde çıkmasını istediğiniz satıra sırasıyla <code>[RESIM1]</code>, <code>[RESIM2]</code>, <code>[RESIM3]</code> yazarak elle de yerleşim yapabilirsiniz.
+                                    <strong>İpucu:</strong> Görsel konumunu aşağıdaki açılır kutulardan seçebilir veya metin içerisinde çıkmasını istediğiniz satıra sırasıyla <code>[RESIM1]</code>, <code>[RESIM2]</code>, ..., <code>[RESIM7]</code> yazarak elle de yerleşim yapabilirsiniz.
                                 </p>
                                 
                                 <!-- Ek Görsel 1 -->
@@ -346,6 +346,8 @@
                                                 <option value="top">Metnin En Üstünde</option>
                                                 <option value="p1">1. Paragraftan Sonra</option>
                                                 <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
                                                 <option value="custom">Özel Yerleşim ([RESIM1] ile)</option>
                                             </select>
                                         </div>
@@ -374,6 +376,8 @@
                                                 <option value="top">Metnin En Üstünde</option>
                                                 <option value="p1">1. Paragraftan Sonra</option>
                                                 <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
                                                 <option value="custom">Özel Yerleşim ([RESIM2] ile)</option>
                                             </select>
                                         </div>
@@ -381,7 +385,7 @@
                                 </div>
 
                                 <!-- Ek Görsel 3 -->
-                                <div class="form-group" style="margin-bottom: 0;">
+                                <div class="form-group" style="margin-bottom: 16px;">
                                     <label for="annImage3" style="font-size: 0.85rem;">Ek Görsel 3</label>
                                     <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
                                         <input type="text" id="annImage3" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
@@ -402,7 +406,129 @@
                                                 <option value="top">Metnin En Üstünde</option>
                                                 <option value="p1">1. Paragraftan Sonra</option>
                                                 <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
                                                 <option value="custom">Özel Yerleşim ([RESIM3] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ek Görsel 4 -->
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="annImage4" style="font-size: 0.85rem;">Ek Görsel 4</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage4" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage4File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage4PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage4Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage4Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage4Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage4Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM4] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ek Görsel 5 -->
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="annImage5" style="font-size: 0.85rem;">Ek Görsel 5</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage5" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage5File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage5PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage5Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage5Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage5Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage5Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM5] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ek Görsel 6 -->
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label for="annImage6" style="font-size: 0.85rem;">Ek Görsel 6</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage6" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage6File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage6PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage6Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage6Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage6Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage6Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM6] ile)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ek Görsel 7 -->
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="annImage7" style="font-size: 0.85rem;">Ek Görsel 7</label>
+                                    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 6px;">
+                                        <input type="text" id="annImage7" class="form-control" placeholder="URL veya Göz At..." style="flex: 1; padding: 8px;">
+                                        <label class="btn btn-secondary" style="margin: 0; padding: 8px 12px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                                            <i class="fa-solid fa-folder-open"></i> Göz At...
+                                            <input type="file" id="annImage7File" accept="image/*" style="display: none;">
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div id="annImage7PreviewContainer" style="display: none; position: relative; width: 90px; height: 60px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color);">
+                                            <img id="annImage7Preview" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                            <button type="button" id="removeAnnImage7Btn" style="position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background-color: rgba(239, 68, 68, 0.9); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.65rem;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                        <div>
+                                            <label for="annImage7Position" style="font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Konum:</label>
+                                            <select id="annImage7Position" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); font-size: 0.78rem; outline: none;">
+                                                <option value="gallery">En Altta Galeri Olarak (Varsayılan)</option>
+                                                <option value="top">Metnin En Üstünde</option>
+                                                <option value="p1">1. Paragraftan Sonra</option>
+                                                <option value="p2">2. Paragraftan Sonra</option>
+                                                <option value="p3">3. Paragraftan Sonra</option>
+                                                <option value="p4">4. Paragraftan Sonra</option>
+                                                <option value="custom">Özel Yerleşim ([RESIM7] ile)</option>
                                             </select>
                                         </div>
                                     </div>

@@ -77,9 +77,11 @@ const server = http.createServer((req, res) => {
                 if (Array.isArray(data.announcements)) {
                     data.announcements.forEach(ann => {
                         if (ann.image) ann.image = extractBase64Image(ann.image, ann.id || 'haber');
-                        if (ann.image1) ann.image1 = extractBase64Image(ann.image1, (ann.id || 'haber') + '-1');
-                        if (ann.image2) ann.image2 = extractBase64Image(ann.image2, (ann.id || 'haber') + '-2');
-                        if (ann.image3) ann.image3 = extractBase64Image(ann.image3, (ann.id || 'haber') + '-3');
+                        for (let i = 1; i <= 7; i++) {
+                            if (ann[`image${i}`]) {
+                                ann[`image${i}`] = extractBase64Image(ann[`image${i}`], `${ann.id || 'haber'}-${i}`);
+                            }
+                        }
                     });
                 }
                 if (Array.isArray(data.slider_items)) {
