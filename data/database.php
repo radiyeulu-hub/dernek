@@ -50,6 +50,60 @@ if (!defined('SECURE_API')) {
             "link": "haber-3-aralik-dunya-engelliler-gunu.html"
         },
         {
+            "id": "ann-politika-belgesi-engelli-haklari",
+            "title": "Gönül Köprüsü'nden Engelli Hakları İçin Kapsamlı Politika Belgesi",
+            "category": "Kurumsal",
+            "content": "“ENGELSİZ BİR TÜRKİYE, EŞİT HAKLAR VE GÜÇLÜ TEMSİLLE MÜMKÜNDÜR!”\\n\\nGönül Köprüsü Engelli Memur ve İşçi Derneği, engelli bireylerin toplumsal yaşamda eşit, bağımsız ve hak temelli bir şekilde yer alabilmesi amacıyla kapsamlı bir politika belgesi hazırladı.\\n\\nEngelli bireylerin ve ailelerinin yaşadığı sorunlara kalıcı çözümler üretilmesini hedefleyen politika belgesi; istihdamdan emekliliğe, erişilebilirlikten eğitime, ekonomik desteklerden siyasi temsile kadar sekiz temel başlıkta somut çözüm önerileri içeriyor.\\n\\n1. Engelli İstihdamı: Kamuda ve özel sektörde istihdamın artırılması, mevcut istihdam kotalarının etkin şekilde denetlenmesi.\\n2. Emeklilik ve Sosyal Güvenlik: Engellilerin emeklilik haklarında yaşanan mağduriyetlerin giderilmesi.\\n3. Erişilebilirlik: Binaların, ulaşımın, kaldırımların ve dijital hizmetlerin herkes için erişilebilir hâle getirilmesi.\\n4. Eğitim: Engelli çocuk ve gençlere eşit ve nitelikli eğitim imkânlarının sağlanması.\\n5. Ekonomik Destek: Engelli bireylerin ve ailelerinin yaşam maliyetlerinin dikkate alınarak destek mekanizmalarının güçlendirilmesi.\\n6. Engelli Memurlar: Görevde yükselme, unvan değişikliği, tayin ve çalışma koşullarına ilişkin sorunların çözüme kavuşturulması.\\n7. Girişimcilik: Engelli vatandaşların kendi işlerini kurmalarının ve ekonomik hayata katılımlarının desteklenmesi.\\n8. Siyasi Temsil: TBMM'de ve yerel yönetimlerde engelli bireylerin karar alma mekanizmalarında daha fazla temsil edilmesi.\\n\\nGönül Köprüsü olarak inanıyoruz ki engellilik bir eksiklik değil, toplumsal yaşamın eşit hak ve fırsatlarla düzenlenmesini gerektiren bir sorumluluktur.\\n\\nHedefimiz yalnızca sorunları dile getirmek değil; çözümün bir parçası olmak, engelli bireylerin sesi olmak ve hak temelli politikaların oluşturulmasına katkı sunmaktır.\\n\\nDaha erişilebilir, daha adil ve engelsiz bir Türkiye için çalışmalarımızı kararlılıkla sürdüreceğiz.\\n\\nErhan ÖZCAN\\nGönül Köprüsü Engelli Memur ve İşçi Derneği a. Başkan",
+            "image": "cover-politika-belgesi-engelli-haklari.webp",
+            "date": "2026-12-03",
+            "link": "haber-politika-belgesi-engelli-haklari.html"
+        },
+        {
+            "id": "ann-dunya-engelliler-gunu-euas-ziyaret",
+            "title": "3 Aralık Dünya Engelliler Günü'nde EÜAŞ Genel Müdürü Sayın Zafer Benli'ye Ziyaret",
+            "category": "Kurumsal",
+            "content": "Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak, 3 Aralık Dünya Engelliler Günü vesilesiyle EÜAŞ Genel Müdürü Sayın Zafer BENLİ'yi makamında ziyaret ettik.\\n\\nDerneğimiz Yönetim Kurulu Başkanı Sayın Erhan ÖZCAN ile kıymetli dernek temsilcilerimiz İdris GÖKÇE ve Güven İNCİR'in katılımıyla gerçekleştirilen ziyarette; 3 Aralık Dünya Engelliler Günü'nün taşıdığı anlam ve önem çerçevesinde, engelli bireylerin toplumsal yaşamın her alanında eşit, etkin ve engelsiz bir şekilde yer alabilmelerine yönelik konular ele alındı.\\n\\nGörüşmede; engelli memur ve işçilerimizin sosyal, kültürel ve mesleki gelişimlerinin desteklenmesi, çalışma hayatında fırsat eşitliğinin güçlendirilmesi, toplumsal farkındalığın artırılması ve bu alanda sivil toplum kuruluşlarının üstlendiği önemli sorumluluklar üzerine karşılıklı fikir alışverişinde bulunuldu.\\n\\nEngelli bireylerin hak ettikleri yaşam standartlarına ulaşabilmeleri, çalışma hayatında daha güçlü temsil edilmeleri ve toplumsal hayata aktif katılımlarının sağlanması noktasında kamu kurumları ile sivil toplum kuruluşları arasındaki iş birliği ve dayanışmanın büyük önem taşıdığına inanıyoruz.\\n\\nNazik kabulleri, samimi ilgileri ve misafirperverlikleri dolayısıyla EÜAŞ Genel Müdürü Sayın Zafer BENLİ'ye teşekkür ediyor; engelli bireylerin hayatına değer katacak iş birliklerinin artarak devam etmesini temenni ediyoruz.\\n\\nBirlikte daha güçlüyüz, birlikte engelsiz yarınlara!",
+            "image": "cover-dunya-engelliler-gunu-euas-ziyaret.webp",
+            "date": "2026-12-03",
+            "link": "haber-dunya-engelliler-gunu-euas-ziyaret.html"
+        },
+        {
+            "id": "ann-msb-148-surekli-isci-alimi",
+            "title": "MİLLÎ SAVUNMA BAKANLIĞI 148 SÜREKLİ İŞÇİ ALACAK!",
+            "category": "Eğitim & İstihdam",
+            "content": "Millî Savunma Bakanlığı (MSB), 2026 yılı kapsamında 148 sürekli işçi alımı gerçekleştirecektir.\\n\\nYayımlanan ilana göre, Bakanlık bünyesinde istihdam edilmek üzere 42 engelli meydancı ve 106 Terörle Mücadelede Malul Sayılmayacak Şekilde Yaralanan (TMSY) sürekli işçi alınacaktır.\\n\\nKPSS ŞARTI ARANMIYOR!\\nAlım kapsamında adaylardan en az ilkokul mezunu olmaları istenirken, başvurularda KPSS puanı şartı aranmayacaktır. Adayların 36 yaşından gün almamış olması gerekmektedir.\\n\\nALIM YAPILACAK İLLER:\\nAfyonkarahisar, Ankara, Çanakkale, Diyarbakır, Elazığ, Mersin, İstanbul, İzmir, Kayseri, Kocaeli, Muğla, Niğde ve Tekirdağ.\\n\\nBAŞVURU TARİHLERİ:\\n• Başvurular: 23-27 Kasım 2026\\n• Başvuru adresi: İŞKUR\\n• Kura tarihi: 16 Aralık 2026\\n\\nAlımlar kura yöntemiyle gerçekleştirilecektir. Başvuru yapmayı düşünen adayların İŞKUR üzerinden yayımlanan resmî ilanı ve özel başvuru şartlarını incelemeleri önem taşımaktadır.",
+            "image": "cover-msb-148-surekli-isci-alimi.webp",
+            "date": "2026-11-25",
+            "link": "haber-msb-148-surekli-isci-alimi.html"
+        },
+        {
+            "id": "ann-engelli-emeklilik-hak-kayiplari",
+            "title": "Engelli Emekliliğinde Hak Kayıpları! 2008 Öncesi Sigortalıların Hakları Korunmalıdır!",
+            "category": "Kurumsal",
+            "content": "Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak; 2008 yılı öncesinde sigorta girişi yapılmış engelli çalışanlarımızın ve vatandaşlarımızın, eski mevzuata göre kazanılmış haklarının korunmasını, mevcut emeklilik sistemindeki haksızlık ve mağduriyetlerin acilen giderilmesini ve telafisi güç hak kayıplarının önlenmesini talep ediyoruz.\\n\\nTalebimiz Ayrıcalık Değil; Hukuki Güvenlik, Eşitlik ve Sosyal Devlet İlkesidir!\\n\\nKazanılmış Haklar Dokunulmazdır:\\nYıllarca binbir zorlukla kamuda ve özel sektörde alın teri döken engelli kardeşlerimizin emeklilik hakkı, çalışma hayatının en temel teminatıdır. Mevzuat değişikliklerinin geriye dönük mağduriyet yaratması hukuk devleti ve sosyal devlet anlayışıyla bağdaşmamaktadır.\\n\\nHaklı Taleplerimiz:\\n1. 2008 Öncesi Haklar Korunmalıdır: 2008 yılından önce sigortalı olan engelli çalışanların ilk işe giriş tarihindeki şartlara göre emeklilik hakları eksiksiz korunmalıdır.\\n2. Eski Mevzuata Göre Haklar Güvence Altına Alınmalıdır: Yasaların geriye yürütülmesi sonucu oluşan haksız uygulamalara son verilmelidir.\\n3. Emekliliğine Az Süre Kalanlar Mağdur Edilmemelidir: Yıllarca prim ödeyip emeklilik planlaması yapan sigortalıların emeklilik şartları son anda ağırlaştırılmamalıdır.\\n4. Sağlık Raporları Dikkate Alınmalıdır: Sürekli ibareli ve kazanılmış sağlık kurulu raporlarının geçerliliği tartışmaya açılmamalıdır.\\n5. Değerlendirme Farklılıkları Giderilmelidir: Kurumlar ve kurullar arasındaki çelişkili maluliyet ve engellilik değerlendirme kriterleri objektif bir standarda bağlanmalıdır.\\n6. Reddedilen Başvurular Şeffaf İncelenmelidir: Mağduriyet yaşayan sigortalıların itiraz ve başvuru süreçleri şeffaf, adil ve hızlı bir şekilde sonuçlandırılmalıdır.\\n7. Mağduriyetin Boyutu Açıklanmalıdır: İlgili kamu otoriteleri ve SGK, yeni uygulamalar nedeniyle kaç engelli çalışanın etkilendiğini şeffaflıkla kamuoyu ile paylaşmalıdır.\\n\\nEngelli vatandaşlarımızın haklarını korumak, anayasal bir ödev ve sosyal devlet ilkesinin en birincil gereğidir. Haklarımızı Birlikte Savunalım!",
+            "image": "cover-engelli-emeklilik-hak-kayiplari.webp",
+            "date": "2026-11-25",
+            "link": "haber-engelli-emeklilik-hak-kayiplari.html"
+        },
+        {
+            "id": "ann-ozel-bakim-merkezleri-yonetmelik",
+            "title": "Engelli Bireyler ve Aileleri Dikkat! Yeni Özel Bakım Yönetmeliği Yürürlüğe Girdi!",
+            "category": "Kurumsal",
+            "content": "Engelli bireyleri ve ailelerini doğrudan ilgilendiren önemli mevzuat değişikliği: Engelli Bireylere Yönelik Özel Bakım Merkezleri Yönetmeliği, 7 Ekim 2026 tarihli ve 33393 sayılı Resmî Gazete'de yayımlanarak resmen yürürlüğe girdi.\\n\\nYayımlanan yeni yönetmelikle birlikte; özel bakım merkezlerinin fiziki ve teknik çalışma koşulları, görev yapacak personelin nitelik ve standartları, denetim ve teftiş mekanizmaları, sunulacak bakım ve rehabilitasyon hizmetleri ile engelli bireylerin kabul ve yerleştirme işlemlerine dair tüm usul ve esaslar günümüz ihtiyaçları doğrultusunda kapsamlı şekilde yeniden düzenlendi.\\n\\nYeni Yönetmelikte Öne Çıkan Başlıklar:\\n• Engelli bireylerin insan onuruna, kişisel mahremiyetine, bağımsız yaşam haklarına ve toplumsal hayata tam ve etkin katılımlarına mutlak saygı gösterilmesi ilkesi pekiştirildi.\\n• Kişisel bakım hizmetleri, psikososyal destek programları ve sağlık takibi uygulamalarının standartları yükseltilerek hizmet kalitesinin güvence altına alınması hedeflendi.\\n• Merkezlerde istihdam edilecek mesleki personelin yetkinlikleri ve sürekli eğitim zorunlulukları artırıldı.\\n• Hizmet alan bireylerin güvenliği ve refahı için denetim kriterleri sıkılaştırıldı ve şeffaflık ilkeleri genişletildi.\\n\\nGönül Köprüsü Engelli Memur ve İşçi Derneği olarak, engelli bireylerimizi ve fedakâr ailelerini ilgilendiren tüm mevzuat ve yasal düzenlemeleri yakından takip ediyor, haklar konusunda toplumsal bilinç ve farkındalığı artırmak için sahada ve masada aktif mücadelemizi sürdürüyoruz.\\n\\nUnutmayalım: Engelli bireylerin haklarını bilmesi; bu hakları savunabilmesinin ve koruyabilmesinin en birinci adımıdır.",
+            "image": "cover-ozel-bakim-merkezleri-yonetmelik.webp",
+            "date": "2026-11-24",
+            "link": "haber-ozel-bakim-merkezleri-yonetmelik.html"
+        },
+        {
+            "id": "ann-engelli-istihdam-kamu-yasal-oran",
+            "title": "Kamu Kurumlarında Engelli Personel Çalıştırma Zorunluluğu: Yasal Oran %3!",
+            "category": "Eğitim & İstihdam",
+            "content": "Kamu kurumlarında engelli bireylerin istihdamına ilişkin en temel yasal güvencelerden biri olan 657 sayılı Devlet Memurları Kanunu'nun 53. maddesi, kamu kurum ve kuruluşlarına engelli personel çalıştırma yükümlülüğü getirmektedir.\\n\\nKanuna göre kamu kurum ve kuruluşları, yurtdışı teşkilatları hariç olmak üzere toplam dolu memur kadrolarının en az %3'ü oranında engelli personel istihdam etmekle yükümlüdür.\\n\\nEngelli adaylar için yapılan merkezi sınavlar (EKPSS), diğer memur alım sınavlarından ayrı olarak düzenlenmekte; sınav soruları adayların engel grupları, özel ihtiyaçları ve öğrenim düzeyleri titizlikle dikkate alınarak hazırlanmaktadır. İlkokul, ortaokul ve ilgili özel eğitim kurumlarından mezun olan adaylar için ise mevzuatta belirlenen usul ve esaslar doğrultusunda kura yöntemi uygulanmaktadır.\\n\\nYasal mevzuat yalnızca istihdam kotasını belirlemekle kalmamakta, kamu kurumlarına önemli erişilebilirlik sorumlulukları da yüklemektedir. Buna göre kurumlar, engelli personelin görevlerini layıkıyla ve bağımsız şekilde yerine getirebilmesi için çalışma ortamlarını fiziksel ve dijital olarak erişilebilir hâle getirmek, gerekli ergonomik düzenlemeleri yapmak ve ihtiyaç duyulan yardımcı teknolojik araç ve gereçleri sağlamakla mükelleftir.\\n\\nGönül Köprüsü Engelli Memur ve İşçi Derneği olarak engelli istihdamının yalnızca kanuni bir zorunluluk değil, aynı zamanda fırsat eşitliğinin, insan onurunun ve sosyal adaletin vazgeçilmez bir gereği olduğunu önemle vurguluyoruz. Tüm kamu kurumlarının yasal istihdam kotalarını eksiksiz doldurması ve çalışma koşullarını hak temelli bir yaklaşımla iyileştirmesi, engelli bireylerin toplumsal ve ekonomik hayata eşit katılımı için hayati önem taşımaktadır.\\n\\nUnutmayalım: Engelli bireylerin istihdamı bir lütuf veya ayrıcalık değil; anayasal bir hak, yasal bir zorunluluk ve eşit yurttaşlığın en temel gereğidir.",
+            "image": "cover-engelli-istihdam-kamu-yasal-oran.webp",
+            "date": "2026-11-23",
+            "link": "haber-engelli-istihdam-kamu-yasal-oran.html"
+        },
+        {
             "id": "ann-sivas-tasra-toplantisi",
             "title": "Gönül Köprüsü Taşra Teşkilat Toplantılarına Sivas'ta Start Verildi",
             "category": "Kurumsal",
@@ -248,6 +302,60 @@ if (!defined('SECURE_API')) {
             "image": "cover-3-aralik-dunya-engelliler-gunu.webp",
             "date": "2026-12-03",
             "link": "haber-3-aralik-dunya-engelliler-gunu.html"
+        },
+        {
+            "id": "slide-politika-belgesi-engelli-haklari",
+            "title": "Gönül Köprüsü'nden Engelli Hakları İçin Kapsamlı Politika Belgesi",
+            "category": "Kurumsal",
+            "content": "İstihdamdan emekliliğe, erişilebilirlikten siyasi temsile kadar sekiz temel başlıkta somut çözüm önerileri içeren kapsamlı politika belgemizi açıkladık.",
+            "image": "cover-politika-belgesi-engelli-haklari.webp",
+            "date": "2026-12-03",
+            "link": "haber-politika-belgesi-engelli-haklari.html"
+        },
+        {
+            "id": "slide-dunya-engelliler-gunu-euas-ziyaret",
+            "title": "3 Aralık Dünya Engelliler Günü'nde EÜAŞ Genel Müdürü Sayın Zafer Benli'ye Ziyaret",
+            "category": "Kurumsal",
+            "content": "3 Aralık Dünya Engelliler Günü vesilesiyle EÜAŞ Genel Müdürü Sayın Zafer BENLİ'yi makamında ziyaret ettik.",
+            "image": "cover-dunya-engelliler-gunu-euas-ziyaret.webp",
+            "date": "2026-12-03",
+            "link": "haber-dunya-engelliler-gunu-euas-ziyaret.html"
+        },
+        {
+            "id": "slide-msb-148-surekli-isci-alimi",
+            "title": "MİLLÎ SAVUNMA BAKANLIĞI 148 SÜREKLİ İŞÇİ ALACAK!",
+            "category": "Eğitim & İstihdam",
+            "content": "Millî Savunma Bakanlığı (MSB), 2026 yılı kapsamında 42 engelli meydancı ve 106 TMSY olmak üzere 148 sürekli işçi alımı gerçekleştirecek. Başvurular 23-27 Kasım 2026 tarihlerinde İŞKUR üzerinden yapılacak.",
+            "image": "cover-msb-148-surekli-isci-alimi.webp",
+            "date": "2026-11-25",
+            "link": "haber-msb-148-surekli-isci-alimi.html"
+        },
+        {
+            "id": "slide-engelli-emeklilik-hak-kayiplari",
+            "title": "Engelli Emekliliğinde Hak Kayıpları! 2008 Öncesi Sigortalıların Hakları Korunmalıdır!",
+            "category": "Kurumsal",
+            "content": "Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak, 2008 yılı öncesinde sigortalı olan engelli vatandaşlarımızın eski mevzuata göre kazanılmış haklarının korunmasını ve emeklilik sistemindeki mağduriyetlerin giderilmesini talep ediyoruz.",
+            "image": "cover-engelli-emeklilik-hak-kayiplari.webp",
+            "date": "2026-11-25",
+            "link": "haber-engelli-emeklilik-hak-kayiplari.html"
+        },
+        {
+            "id": "slide-ozel-bakim-merkezleri-yonetmelik",
+            "title": "Engelli Bireyler ve Aileleri Dikkat! Yeni Özel Bakım Yönetmeliği Yürürlüğe Girdi!",
+            "category": "Kurumsal",
+            "content": "Engelli Bireylere Yönelik Özel Bakım Merkezleri Yönetmeliği Resmî Gazete'de yayımlanarak yürürlüğe girdi. Bakım hizmetleri, personel standartları ve denetim süreçleri yeniden düzenlendi.",
+            "image": "cover-ozel-bakim-merkezleri-yonetmelik.webp",
+            "date": "2026-11-24",
+            "link": "haber-ozel-bakim-merkezleri-yonetmelik.html"
+        },
+        {
+            "id": "slide-engelli-istihdam-kamu-yasal-oran",
+            "title": "Kamu Kurumlarında Engelli Personel Çalıştırma Zorunluluğu: Yasal Oran %3!",
+            "category": "Eğitim & İstihdam",
+            "content": "657 sayılı Devlet Memurları Kanunu'nun 53. maddesi gereğince kamu kurum ve kuruluşları, dolu memur kadrolarının %3'ü oranında engelli personel istihdam etmek zorundadır.",
+            "image": "cover-engelli-istihdam-kamu-yasal-oran.webp",
+            "date": "2026-11-23",
+            "link": "haber-engelli-istihdam-kamu-yasal-oran.html"
         },
         {
             "id": "slide-sivas-tasra-toplantisi",
