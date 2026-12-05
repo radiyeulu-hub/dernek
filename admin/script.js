@@ -1205,10 +1205,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 reader.onload = (event) => {
                     const rawImgUrl = event.target.result;
                     
-                    let defaultRatio = NaN; // Haber fotoğraflarında kafaların kesilmemesi için varsayılan olarak tam görsel (serbest oran)
-                    if (fileInputId === "sliderImageFile") {
-                        defaultRatio = 1.7777777777777777; // 16:9 (Sadece özel slider yüklemesi için)
-                    } else if (fileInputId === "instaImageFile") {
+                    let defaultRatio = NaN; // Haber ve slider fotoğraflarında kesilme olmaması için varsayılan olarak tam görsel (serbest oran)
+                    if (fileInputId === "instaImageFile") {
                         defaultRatio = 0.5625; // 9:16 (Dikey Video/Post)
                     } else if (fileInputId === "projImageFile") {
                         defaultRatio = 1.5;
@@ -1257,7 +1255,7 @@ document.addEventListener("DOMContentLoaded", () => {
     handleFileSelect("sliderImageFile", "sliderImage", "sliderImagePreviewContainer", "sliderImagePreview");
     handleFileSelect("instaImageFile", "instaImage", "instaImagePreviewContainer", "instaImagePreview");
 
-    registerCropButtonHandler("cropSliderImageBtn", "sliderImage", "sliderImageFile", "sliderImagePreviewContainer", "sliderImagePreview", 1.7777777777777777);
+    registerCropButtonHandler("cropSliderImageBtn", "sliderImage", "sliderImageFile", "sliderImagePreviewContainer", "sliderImagePreview", NaN);
     registerCropButtonHandler("cropAnnImageBtn", "annImage", "annImageFile", "annImagePreviewContainer", "annImagePreview", NaN);
 
     // Silme Butonları Olayı

@@ -743,17 +743,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 const slide = document.createElement('div');
                 slide.className = 'news-slide';
-                slide.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.8)), url('${imagePath}')`;
                 
                 const targetLink = slideItem.link || `haber-detay.html?id=${slideItem.id}`;
                 const contentText = slideItem.content || '';
                 
                 slide.innerHTML = `
+                    <a href="${targetLink}" class="news-slide-media" aria-label="${slideItem.title}">
+                        <div class="news-slide-backdrop" style="background-image: url('${imagePath}');"></div>
+                        <img src="${imagePath}" alt="${slideItem.title}" class="news-slide-img">
+                    </a>
                     <div class="news-slide-content">
-                        <span class="news-slide-category">${slideItem.category || 'Duyuru'}</span>
-                        <span class="news-slide-date">${slideItem.date || ''}</span>
+                        <div class="news-slide-meta">
+                            <span class="news-slide-category">${slideItem.category || 'Duyuru'}</span>
+                            <span class="news-slide-date">${slideItem.date || ''}</span>
+                        </div>
                         <h3 class="news-slide-title">${slideItem.title}</h3>
-                        <p class="news-slide-desc">${contentText.substring(0, 150)}${contentText.length > 150 ? '...' : ''}</p>
+                        <p class="news-slide-desc">${contentText.substring(0, 160)}${contentText.length > 160 ? '...' : ''}</p>
                         <a href="${targetLink}" class="btn btn-primary">Detaylı Bilgi <i class="fa-solid fa-arrow-right"></i></a>
                     </div>
                 `;
