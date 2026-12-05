@@ -393,7 +393,16 @@ function mergeSlidesWithDefaults(incomingSlides) {
             merged.push(def);
         }
     });
-    merged.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    merged.sort((a, b) => {
+        const dateCmp = (b.date || "").localeCompare(a.date || "");
+        if (dateCmp !== 0) return dateCmp;
+        const idxA = DEFAULT_SLIDES.findIndex(d => d.id === a.id);
+        const idxB = DEFAULT_SLIDES.findIndex(d => d.id === b.id);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA === -1 && idxB !== -1) return -1;
+        if (idxA !== -1 && idxB === -1) return 1;
+        return 0;
+    });
     return merged;
 }
 

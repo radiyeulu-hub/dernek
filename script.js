@@ -696,7 +696,45 @@ document.addEventListener('DOMContentLoaded', () => {
             sliderTrack.innerHTML = '';
             const customSlides = JSON.parse(localStorage.getItem('slider_items') || '[]');
             const announcements = JSON.parse(localStorage.getItem('announcements') || '[]');
-            const slides = (customSlides && customSlides.length > 0) ? customSlides : announcements.slice(0, 10);
+            
+            // Yönetim panelinden yeni eklenen duyuruları da otomatik olarak slider'a dahil et
+            let slides = [];
+            if (customSlides && customSlides.length > 0) {
+                slides = [...customSlides];
+                announcements.slice().reverse().forEach(ann => {
+                    const isDefaultStatic = typeof DEFAULT_ANNOUNCEMENTS !== 'undefined' && DEFAULT_ANNOUNCEMENTS.some(d => d.id === ann.id);
+                    const alreadyInSlider = slides.some(s =>
+                        s.id === ann.id ||
+                        s.id === 'slide-' + ann.id ||
+                        s.title === ann.title ||
+                        (s.link && s.link.includes(ann.id))
+                    );
+                    if (!isDefaultStatic && !alreadyInSlider) {
+                        slides.unshift({
+                            id: 'slide-' + ann.id,
+                            title: ann.title,
+                            category: ann.category || 'Duyuru',
+                            content: ann.content || '',
+                            image: ann.image || 'cover-kamp-istisare-toplantisi.webp',
+                            date: ann.date || '',
+                            link: ann.link || `haber-detay.html?id=${ann.id}`
+                        });
+                    }
+                });
+                slides.sort((a, b) => {
+                    const dateCmp = (b.date || '').localeCompare(a.date || '');
+                    if (dateCmp !== 0) return dateCmp;
+                    const defA = typeof DEFAULT_SLIDES !== 'undefined' ? DEFAULT_SLIDES.findIndex(d => d.id === a.id) : -1;
+                    const defB = typeof DEFAULT_SLIDES !== 'undefined' ? DEFAULT_SLIDES.findIndex(d => d.id === b.id) : -1;
+                    if (defA === -1 && defB !== -1) return -1;
+                    if (defA !== -1 && defB === -1) return 1;
+                    if (defA !== -1 && defB !== -1) return defA - defB;
+                    return 0;
+                });
+                slides = slides.slice(0, 10);
+            } else {
+                slides = announcements.slice(0, 10);
+            }
             
             slides.forEach(slideItem => {
                 let imagePath = slideItem.image || 'cover-kamp-istisare-toplantisi.webp';

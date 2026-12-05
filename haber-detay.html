@@ -208,7 +208,7 @@
                 usedImages[index] = true;
                 return `
                     <div class="news-inline-image" style="margin: 28px 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); border: 1px solid var(--border-color);">
-                        <img src="${cleanImgUrl}" style="width: 100%; height: auto; max-height: 480px; object-fit: cover; display: block;" alt="Haber Görseli ${index}">
+                        <img src="${cleanImgUrl}" style="width: 100%; height: auto; max-height: 650px; object-fit: contain; background-color: var(--bg-color); display: block;" alt="Haber Görseli ${index}">
                     </div>
                 `;
             };
@@ -264,7 +264,7 @@
                     }
                     galleryHTML += `
                         <div style="flex: 1 1 250px; max-width: 350px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
-                            <img src="${cleanImgUrl}" style="width: 100%; height: 200px; object-fit: cover; display: block;" alt="Galeri Görseli ${i}">
+                            <img src="${cleanImgUrl}" style="width: 100%; height: 220px; object-fit: cover; object-position: center top; display: block;" alt="Galeri Görseli ${i}">
                         </div>
                     `;
                 }
@@ -282,7 +282,7 @@
             }
 
             // Ana Resmin Konumu (imagePosition === 'top' veya 'bottom')
-            const mainImgHTML = `<img src="${imagePath}" alt="${ann.title}" class="main-img" style="width: 100%; border-radius: 20px; margin-bottom: 24px; max-height: 480px; object-fit: cover;">`;
+            const mainImgHTML = `<img src="${imagePath}" alt="${ann.title}" class="main-img" style="width: 100%; height: auto; max-height: 680px; aspect-ratio: auto; object-fit: contain; background-color: var(--bg-color); border-radius: 20px; margin-bottom: 24px;">`;
             const mainImgTop = (ann.imagePosition || 'top') === 'top' ? mainImgHTML : '';
             const mainImgBottom = (ann.imagePosition || 'top') === 'bottom' ? `<div style="margin-top: 30px;">${mainImgHTML}</div>` : '';
 

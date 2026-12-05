@@ -346,6 +346,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     announcements[idx].image3Position = image3Position || "gallery";
                     announcements[idx].content = content;
                     localStorage.setItem("announcements", JSON.stringify(announcements));
+
+                    // Slider'da karşılığı varsa onu da güncelle
+                    const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
+                    const slideIdx = allSlides.findIndex(s => s.id === "slide-" + editId || (s.link && s.link.includes(editId)));
+                    if (slideIdx !== -1) {
+                        allSlides[slideIdx].title = title;
+                        allSlides[slideIdx].category = category;
+                        allSlides[slideIdx].content = content;
+                        if (image) allSlides[slideIdx].image = image;
+                        localStorage.setItem("slider_items", JSON.stringify(allSlides));
+                    }
+
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     
                     alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Haber / Duyuru başarıyla güncellendi!';
@@ -370,6 +382,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 };
                 announcements.unshift(newAnn); // En üste ekle
                 localStorage.setItem("announcements", JSON.stringify(announcements));
+
+                // Yeni haberi otomatik olarak Anasayfa Manşet Slider'ın da en üstüne ekle
+                const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
+                allSlides.unshift({
+                    id: "slide-" + newAnn.id,
+                    title: title,
+                    category: category,
+                    link: `haber-detay.html?id=${newAnn.id}`,
+                    image: image || "cover-kamp-istisare-toplantisi.webp",
+                    content: content,
+                    date: newAnn.date
+                });
+                localStorage.setItem("slider_items", JSON.stringify(allSlides));
+
                 if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                 
                 alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Haber / Duyuru başarıyla yayınlandı!';
@@ -463,6 +489,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     const allAnnouncements = JSON.parse(localStorage.getItem("announcements") || "[]");
                     const updatedAnnouncements = allAnnouncements.filter(ann => ann.id !== id);
                     localStorage.setItem("announcements", JSON.stringify(updatedAnnouncements));
+
+                    // İlgili slayt varsa onu da sil
+                    const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
+                    const updatedSlides = allSlides.filter(s => s.id !== "slide-" + id && !(s.link && s.link.includes(id)));
+                    localStorage.setItem("slider_items", JSON.stringify(updatedSlides));
+
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     // Düzenlenen duyuru silinirse formu sıfırla
                     if (editAnnIdInput && editAnnIdInput.value === id) {
@@ -1058,7 +1090,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cropperModal.style.display = "flex";
 
         if (cropperAspectRatioSelect) {
-            cropperAspectRatioSelect.value = String(defaultRatio);
+            cropperAspectRatioSelect.value = isNaN(defaultRatio) ? "NaN" : String(defaultRatio);
         }
 
         if (activeCropper) activeCropper.destroy();
@@ -1067,7 +1099,7 @@ document.addEventListener("DOMContentLoaded", () => {
             aspectRatio: defaultRatio,
             viewMode: 1,
             background: false,
-            autoCropArea: 0.95,
+            autoCropArea: 1,
             responsive: true
         });
 
@@ -1079,8 +1111,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (activeCropper) {
                 const userApiKey = localStorage.getItem("imgbb_api_key");
                 const hasImgbb = !!(userApiKey && userApiKey.trim() !== "");
-                const cropWidth = hasImgbb ? 1920 : 640;
-                const cropHeight = hasImgbb ? 1280 : 480;
+                const cropWidth = hasImgbb ? 1920 : 960;
+                const cropHeight = hasImgbb ? 1440 : 960;
 
                 const croppedCanvas = activeCropper.getCroppedCanvas({
                     maxWidth: cropWidth,
@@ -1147,8 +1179,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 reader.onload = (event) => {
                     const rawImgUrl = event.target.result;
                     
-                    let defaultRatio = 1.7777777777777777; // 16:9 (Slider ve Haberler için ideal)
-                    if (fileInputId === "instaImageFile") {
+                    let defaultRatio = NaN; // Haber fotoğraflarında kafaların kesilmemesi için varsayılan olarak tam görsel (serbest oran)
+                    if (fileInputId === "sliderImageFile") {
+                        defaultRatio = 1.7777777777777777; // 16:9 (Sadece özel slider yüklemesi için)
+                    } else if (fileInputId === "instaImageFile") {
                         defaultRatio = 0.5625; // 9:16 (Dikey Video/Post)
                     } else if (fileInputId === "projImageFile") {
                         defaultRatio = 1.5;
@@ -1198,7 +1232,7 @@ document.addEventListener("DOMContentLoaded", () => {
     handleFileSelect("instaImageFile", "instaImage", "instaImagePreviewContainer", "instaImagePreview");
 
     registerCropButtonHandler("cropSliderImageBtn", "sliderImage", "sliderImageFile", "sliderImagePreviewContainer", "sliderImagePreview", 1.7777777777777777);
-    registerCropButtonHandler("cropAnnImageBtn", "annImage", "annImageFile", "annImagePreviewContainer", "annImagePreview", 1.7777777777777777);
+    registerCropButtonHandler("cropAnnImageBtn", "annImage", "annImageFile", "annImagePreviewContainer", "annImagePreview", NaN);
 
     // Silme Butonları Olayı
     const registerRemoveImageHandler = (removeBtnId, textInputId, previewContainerId, previewImgId, fileInputId) => {
