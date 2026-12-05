@@ -309,18 +309,64 @@ document.addEventListener("DOMContentLoaded", () => {
     const cancelEditAnnBtn = document.getElementById("cancelEditAnnBtn");
     const annFormTitle = document.querySelector("#announcementsTab h3");
 
+    // Chrome'un uzun Base64 metinlerinde donmasını önleyen bellek içi görsel deposu
+    const imageMemoryStore = new Map();
+    const IMAGE_READY_LABEL = "[Görsel Yüklendi - Hazır]";
+
+    const setImageInputValue = (id, val) => {
+        const el = typeof id === "string" ? document.getElementById(id) : id;
+        if (!el) return;
+        const key = el.id;
+        if (val && val.startsWith("data:")) {
+            imageMemoryStore.set(key, val);
+            el.value = IMAGE_READY_LABEL;
+        } else {
+            imageMemoryStore.delete(key);
+            el.value = val || "";
+        }
+    };
+
+    const getImageInputValue = (id) => {
+        const el = typeof id === "string" ? document.getElementById(id) : id;
+        if (!el) return "";
+        const key = el.id;
+        const typed = el.value.trim();
+        if (typed === IMAGE_READY_LABEL && imageMemoryStore.has(key)) {
+            return imageMemoryStore.get(key);
+        }
+        return typed;
+    };
+
+    const clearImageInputValue = (id) => {
+        const el = typeof id === "string" ? document.getElementById(id) : id;
+        if (!el) return;
+        imageMemoryStore.delete(el.id);
+        el.value = "";
+    };
+
+    ["annImage", "annImage1", "annImage2", "annImage3", "sliderImage", "instaImage", "projImage"].forEach(inputId => {
+        const el = document.getElementById(inputId);
+        if (el) {
+            el.addEventListener("input", () => {
+                if (el.value.trim() !== IMAGE_READY_LABEL) {
+                    imageMemoryStore.delete(inputId);
+                }
+            });
+        }
+    });
+
     if (announcementForm) {
         announcementForm.addEventListener("submit", (e) => {
             e.preventDefault();
             const title = document.getElementById("annTitle").value.trim();
             const category = document.getElementById("annCategory").value;
-            const image = document.getElementById("annImage").value.trim();
+            const image = getImageInputValue("annImage");
             const imagePosition = document.getElementById("annImagePosition").value;
-            const image1 = document.getElementById("annImage1").value.trim();
+            const image1 = getImageInputValue("annImage1");
             const image1Position = document.getElementById("annImage1Position").value;
-            const image2 = document.getElementById("annImage2").value.trim();
+            const image2 = getImageInputValue("annImage2");
             const image2Position = document.getElementById("annImage2Position").value;
-            const image3 = document.getElementById("annImage3").value.trim();
+            const image3 = getImageInputValue("annImage3");
             const image3Position = document.getElementById("annImage3Position").value;
             const content = document.getElementById("annContent").value.trim();
             const alertBox = document.getElementById("annSuccessAlert");
@@ -420,6 +466,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (annFormTitle) annFormTitle.innerHTML = '<i class="fa-solid fa-bullhorn" style="color: var(--secondary);"></i> Yeni Haber / Duyuru Yayınla';
         
         // Ana resim önizleme sıfırla
+        clearImageInputValue("annImage");
         const previewContainer = document.getElementById("annImagePreviewContainer");
         if (previewContainer) previewContainer.style.display = "none";
         const previewImg = document.getElementById("annImagePreview");
@@ -433,8 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (extraContainer) extraContainer.style.display = "none";
             const extraImg = document.getElementById(`annImage${i}Preview`);
             if (extraImg) extraImg.src = "";
-            const extraInput = document.getElementById(`annImage${i}`);
-            if (extraInput) extraInput.value = "";
+            clearImageInputValue(`annImage${i}`);
             const extraFileInput = document.getElementById(`annImage${i}File`);
             if (extraFileInput) extraFileInput.value = "";
             const extraPosSelect = document.getElementById(`annImage${i}Position`);
@@ -535,13 +581,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (ann) {
                     document.getElementById("annTitle").value = ann.title;
                     document.getElementById("annCategory").value = ann.category || "Kurumsal";
-                    document.getElementById("annImage").value = ann.image || "";
+                    setImageInputValue("annImage", ann.image || "");
                     document.getElementById("annImagePosition").value = ann.imagePosition || "top";
-                    document.getElementById("annImage1").value = ann.image1 || "";
+                    setImageInputValue("annImage1", ann.image1 || "");
                     document.getElementById("annImage1Position").value = ann.image1Position || "gallery";
-                    document.getElementById("annImage2").value = ann.image2 || "";
+                    setImageInputValue("annImage2", ann.image2 || "");
                     document.getElementById("annImage2Position").value = ann.image2Position || "gallery";
-                    document.getElementById("annImage3").value = ann.image3 || "";
+                    setImageInputValue("annImage3", ann.image3 || "");
                     document.getElementById("annImage3Position").value = ann.image3Position || "gallery";
                     document.getElementById("annContent").value = ann.content;
                     if (editAnnIdInput) editAnnIdInput.value = ann.id;
@@ -655,7 +701,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     document.getElementById("sliderTitle").value = slide.title;
                     document.getElementById("sliderCategory").value = slide.category;
                     document.getElementById("sliderLink").value = slide.link || "";
-                    document.getElementById("sliderImage").value = slide.image;
+                    setImageInputValue("sliderImage", slide.image);
                     document.getElementById("sliderDesc").value = slide.content;
                     document.getElementById("editSliderId").value = slide.id;
 
@@ -686,7 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const title = document.getElementById("sliderTitle").value.trim();
             const category = document.getElementById("sliderCategory").value.trim();
             const link = document.getElementById("sliderLink").value.trim();
-            const image = document.getElementById("sliderImage").value.trim();
+            const image = getImageInputValue("sliderImage");
             const content = document.getElementById("sliderDesc").value.trim();
             const editId = document.getElementById("editSliderId").value;
             const successAlert = document.getElementById("sliderSuccessAlert");
@@ -737,6 +783,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const resetSliderForm = () => {
         if (addSliderForm) addSliderForm.reset();
+        clearImageInputValue("sliderImage");
         document.getElementById("editSliderId").value = "";
         document.getElementById("submitSliderBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Slaytı Ekle';
         if (cancelEditSliderBtn) cancelEditSliderBtn.style.display = "none";
@@ -807,7 +854,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     document.getElementById("instaTitle").value = post.title;
                     document.getElementById("instaLink").value = post.link;
                     document.getElementById("instaUsername").value = post.username || "@koprusu.gonul";
-                    document.getElementById("instaImage").value = post.image;
+                    setImageInputValue("instaImage", post.image);
                     document.getElementById("editInstagramId").value = post.id;
 
                     const previewContainer = document.getElementById("instaImagePreviewContainer");
@@ -837,7 +884,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const title = document.getElementById("instaTitle").value.trim();
             const link = document.getElementById("instaLink").value.trim();
             const username = document.getElementById("instaUsername").value.trim();
-            const image = document.getElementById("instaImage").value.trim();
+            const image = getImageInputValue("instaImage");
             const editId = document.getElementById("editInstagramId").value;
             const successAlert = document.getElementById("instagramSuccessAlert");
 
@@ -891,6 +938,7 @@ document.addEventListener("DOMContentLoaded", () => {
             addInstagramForm.reset();
             document.getElementById("instaUsername").value = "@koprusu.gonul";
         }
+        clearImageInputValue("instaImage");
         document.getElementById("editInstagramId").value = "";
         document.getElementById("submitInstaBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Paylaşım Ekle';
         if (cancelEditInstaBtn) cancelEditInstaBtn.style.display = "none";
@@ -971,7 +1019,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const title = document.getElementById("projTitle").value.trim();
             const category = document.getElementById("projCategory").value;
             const status = document.getElementById("projStatus").value;
-            const image = document.getElementById("projImage").value.trim();
+            const image = getImageInputValue("projImage");
             const description = document.getElementById("projDesc").value.trim();
             const alertBox = document.getElementById("projSuccessAlert");
 
@@ -1004,6 +1052,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Form Sıfırla
             addProjectForm.reset();
+            clearImageInputValue("projImage");
             const projPreviewContainer = document.getElementById("projImagePreviewContainer");
             if (projPreviewContainer) projPreviewContainer.style.display = "none";
             const projPreviewImg = document.getElementById("projImagePreview");
@@ -1137,8 +1186,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (activeCropper) {
                 const userApiKey = localStorage.getItem("imgbb_api_key");
                 const hasImgbb = !!(userApiKey && userApiKey.trim() !== "");
-                const cropWidth = hasImgbb ? 1920 : 960;
-                const cropHeight = hasImgbb ? 1440 : 960;
+                const cropWidth = hasImgbb ? 1920 : 880;
+                const cropHeight = hasImgbb ? 1440 : 880;
 
                 const croppedCanvas = activeCropper.getCroppedCanvas({
                     maxWidth: cropWidth,
@@ -1148,8 +1197,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 if (croppedCanvas) {
-                    // Use lower quality for local storage to keep DB size extremely small
-                    const quality = hasImgbb ? 0.85 : 0.65;
+                    // Use compact JPEG quality so browser & localStorage stay fast and lightweight
+                    const quality = hasImgbb ? 0.85 : 0.68;
                     const croppedDataUrl = croppedCanvas.toDataURL('image/jpeg', quality);
 
                     if (hasImgbb) {
@@ -1201,24 +1250,42 @@ document.addEventListener("DOMContentLoaded", () => {
                 const file = e.target.files[0];
                 if (!file) return;
 
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const rawImgUrl = event.target.result;
-                    
-                    let defaultRatio = NaN; // Haber ve slider fotoğraflarında kesilme olmaması için varsayılan olarak tam görsel (serbest oran)
-                    if (fileInputId === "instaImageFile") {
-                        defaultRatio = 0.5625; // 9:16 (Dikey Video/Post)
-                    } else if (fileInputId === "projImageFile") {
-                        defaultRatio = 1.5;
+                let defaultRatio = NaN; // Haber ve slider fotoğraflarında kesilme olmaması için varsayılan olarak tam görsel (serbest oran)
+                if (fileInputId === "instaImageFile") {
+                    defaultRatio = 0.5625; // 9:16 (Dikey Video/Post)
+                } else if (fileInputId === "projImageFile") {
+                    defaultRatio = 1.5;
+                }
+
+                // Büyük fotoğrafları Cropper'a vermeden önce hızlıca küçült (Chrome donmasını %100 önler)
+                const objectUrl = URL.createObjectURL(file);
+                const tempImg = new Image();
+                tempImg.onload = () => {
+                    const maxDim = 1400;
+                    let targetUrl = objectUrl;
+
+                    if (tempImg.naturalWidth > maxDim || tempImg.naturalHeight > maxDim) {
+                        const scale = Math.min(maxDim / tempImg.naturalWidth, maxDim / tempImg.naturalHeight);
+                        const canvas = document.createElement("canvas");
+                        canvas.width = Math.round(tempImg.naturalWidth * scale);
+                        canvas.height = Math.round(tempImg.naturalHeight * scale);
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+                        targetUrl = canvas.toDataURL("image/jpeg", 0.85);
+                        URL.revokeObjectURL(objectUrl);
                     }
 
-                    openCropperWithImage(rawImgUrl, defaultRatio, (croppedDataUrl) => {
-                        if (textInput) textInput.value = croppedDataUrl;
+                    openCropperWithImage(targetUrl, defaultRatio, (croppedDataUrl) => {
+                        setImageInputValue(textInput, croppedDataUrl);
                         if (previewImg) previewImg.src = croppedDataUrl;
                         if (previewContainer) previewContainer.style.display = "block";
                     });
                 };
-                reader.readAsDataURL(file);
+                tempImg.onerror = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    alert("Görsel dosyası okunamadı. Lütfen geçerli bir JPG, PNG veya WEBP seçin.");
+                };
+                tempImg.src = objectUrl;
             });
         }
     };
@@ -1228,13 +1295,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!cropBtn) return;
 
         cropBtn.addEventListener("click", () => {
-            const textInput = document.getElementById(textInputId);
-            const val = textInput ? textInput.value.trim() : "";
+            const val = getImageInputValue(textInputId);
 
             if (val) {
                 const src = val.startsWith("data:") ? val : (val.startsWith("../") ? val : "../" + val);
                 openCropperWithImage(src, defaultRatio, (croppedDataUrl) => {
-                    if (textInput) textInput.value = croppedDataUrl;
+                    setImageInputValue(textInputId, croppedDataUrl);
                     const previewImg = document.getElementById(previewImgId);
                     const previewContainer = document.getElementById(previewContainerId);
                     if (previewImg) previewImg.src = croppedDataUrl;
@@ -1268,7 +1334,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const previewImg = document.getElementById(previewImgId);
                 const fileInput = document.getElementById(fileInputId);
 
-                if (textInput) textInput.value = "";
+                clearImageInputValue(textInputId);
                 if (previewImg) previewImg.src = "";
                 if (previewContainer) previewContainer.style.display = "none";
                 if (fileInput) fileInput.value = "";

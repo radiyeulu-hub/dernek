@@ -50,6 +50,53 @@ const server = http.createServer((req, res) => {
         req.on('end', () => {
             try {
                 const data = JSON.parse(body);
+
+                // Base64 görselleri otomatik olarak gerçek görsel dosyasına (.jpg) dönüştür (aynı görseli tek dosya olarak kaydeder)
+                const savedImageFiles = [];
+                const seenBase64 = new Map();
+                const extractBase64Image = (val, prefixName) => {
+                    if (typeof val === 'string' && val.startsWith('data:image/')) {
+                        if (seenBase64.has(val)) {
+                            return seenBase64.get(val);
+                        }
+                        const match = val.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+                        if (match) {
+                            const ext = match[1] === 'png' ? 'png' : (match[1] === 'webp' ? 'webp' : 'jpg');
+                            const safePrefix = String(prefixName || 'gorsel').replace(/[^a-zA-Z0-9-_]/g, '-');
+                            const filename = `cover-${safePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+                            const fullOutPath = path.join(__dirname, filename);
+                            fs.writeFileSync(fullOutPath, Buffer.from(match[2], 'base64'));
+                            savedImageFiles.push(filename);
+                            seenBase64.set(val, filename);
+                            return filename;
+                        }
+                    }
+                    return val;
+                };
+
+                if (Array.isArray(data.announcements)) {
+                    data.announcements.forEach(ann => {
+                        if (ann.image) ann.image = extractBase64Image(ann.image, ann.id || 'haber');
+                        if (ann.image1) ann.image1 = extractBase64Image(ann.image1, (ann.id || 'haber') + '-1');
+                        if (ann.image2) ann.image2 = extractBase64Image(ann.image2, (ann.id || 'haber') + '-2');
+                        if (ann.image3) ann.image3 = extractBase64Image(ann.image3, (ann.id || 'haber') + '-3');
+                    });
+                }
+                if (Array.isArray(data.slider_items)) {
+                    data.slider_items.forEach(s => {
+                        if (s.image) s.image = extractBase64Image(s.image, s.id || 'slider');
+                    });
+                }
+                if (Array.isArray(data.instagram_posts)) {
+                    data.instagram_posts.forEach(p => {
+                        if (p.image) p.image = extractBase64Image(p.image, p.id || 'insta');
+                    });
+                }
+                if (Array.isArray(data.projects)) {
+                    data.projects.forEach(pr => {
+                        if (pr.image) pr.image = extractBase64Image(pr.image, pr.id || 'proje');
+                    });
+                }
                 
                 // Read existing js/auth-shared.js to find the functions section
                 if (!fs.existsSync(AUTH_SHARED_PATH)) {
@@ -101,9 +148,10 @@ ${functionsSection}`;
                 fs.writeFileSync(AUTH_SHARED_PATH, updatedContent, 'utf8');
                 console.log(`[Sunucu] js/auth-shared.js başarıyla güncellendi. Yeni Sürüm: ${dbVersion}`);
 
-                // Git add, commit ve push işlemlerini çalıştır
+                // Git add, commit ve push işlemlerini çalıştır (kaydedilen yeni görsel dosyaları dahil)
                 const { exec } = require('child_process');
-                exec('git add js/auth-shared.js && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git push origin main', (gitErr, stdout, stderr) => {
+                const filesToAdd = ['js/auth-shared.js', ...savedImageFiles].map(f => `"${f}"`).join(' ');
+                exec(`git add ${filesToAdd} && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git push origin main`, (gitErr, stdout, stderr) => {
                     if (gitErr) {
                         console.error('[Sunucu] Git push başarısız oldu:', gitErr);
                         res.writeHead(200, { 'Content-Type': 'application/json' });
