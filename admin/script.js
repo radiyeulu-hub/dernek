@@ -358,7 +358,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (announcementForm) {
-        announcementForm.addEventListener("submit", (e) => {
+        announcementForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             const title = document.getElementById("annTitle").value.trim();
             const category = document.getElementById("annCategory").value;
@@ -376,39 +376,55 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!title || !content) return;
 
-            const announcements = JSON.parse(localStorage.getItem("announcements") || "[]");
+            const prevAnnouncementsRaw = localStorage.getItem("announcements") || "[]";
+            const announcements = JSON.parse(prevAnnouncementsRaw);
 
             if (editId) {
                 // Güncelleme Modu
                 const idx = announcements.findIndex(ann => ann.id === editId);
-                if (idx !== -1) {
-                    announcements[idx].title = title;
-                    announcements[idx].category = category;
-                    announcements[idx].image = image || "";
-                    announcements[idx].imagePosition = imagePosition || "top";
-                    for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
-                        announcements[idx][`image${i}`] = extraImgData[`image${i}`] || "";
-                        announcements[idx][`image${i}Position`] = extraImgData[`image${i}Position`] || "gallery";
-                    }
-                    announcements[idx].content = content;
-                    localStorage.setItem("announcements", JSON.stringify(announcements));
-
-                    // Slider'da karşılığı varsa onu da güncelle
-                    const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
-                    const slideIdx = allSlides.findIndex(s => s.id === "slide-" + editId || (s.link && s.link.includes(editId)));
-                    if (slideIdx !== -1) {
-                        allSlides[slideIdx].title = title;
-                        allSlides[slideIdx].category = category;
-                        allSlides[slideIdx].content = content;
-                        if (image) allSlides[slideIdx].image = image;
-                        localStorage.setItem("slider_items", JSON.stringify(allSlides));
-                    }
-
-                    if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
-                    
-                    alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Haber / Duyuru başarıyla güncellendi!';
-                    resetAnnForm();
+                if (idx === -1) {
+                    alert("Güncellenmek istenen haber listede bulunamadı. Lütfen sayfayı yenileyip tekrar deneyin.");
+                    return;
                 }
+                announcements[idx].title = title;
+                announcements[idx].category = category;
+                announcements[idx].image = image || "";
+                announcements[idx].imagePosition = imagePosition || "top";
+                for (let i = 1; i <= EXTRA_ANN_IMAGE_COUNT; i++) {
+                    announcements[idx][`image${i}`] = extraImgData[`image${i}`] || "";
+                    announcements[idx][`image${i}Position`] = extraImgData[`image${i}Position`] || "gallery";
+                }
+                announcements[idx].content = content;
+                announcements[idx].updatedViaAdmin = true;
+
+                try {
+                    localStorage.setItem("announcements", JSON.stringify(announcements));
+                } catch (quotaErr) {
+                    console.error("LocalStorage kota hatası:", quotaErr);
+                    localStorage.setItem("announcements", prevAnnouncementsRaw);
+                    alert("Görsellerin toplam boyutu tarayıcı hafıza sınırını aştı! Lütfen daha az görsel ekleyin, ImgBB API anahtarı tanımlayın veya Yönetim Panelini Yonetim-Panelini-Ac.bat üzerinden çalıştırın.");
+                    return;
+                }
+
+                // Slider'da karşılığı varsa onu da güncelle
+                const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
+                const slideIdx = allSlides.findIndex(s => s.id === "slide-" + editId || (s.link && s.link.includes(editId)) || (announcements[idx].link && s.link === announcements[idx].link));
+                if (slideIdx !== -1) {
+                    allSlides[slideIdx].title = title;
+                    allSlides[slideIdx].category = category;
+                    allSlides[slideIdx].content = content;
+                    if (image) allSlides[slideIdx].image = image;
+                    try {
+                        localStorage.setItem("slider_items", JSON.stringify(allSlides));
+                    } catch (_) {}
+                }
+
+                if (typeof syncWithLocalServer === 'function') {
+                    await syncWithLocalServer(true);
+                }
+                
+                alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Haber / Duyuru başarıyla güncellendi!';
+                resetAnnForm();
             } else {
                 // Yeni Kayıt Modu
                 const newAnn = {
@@ -419,10 +435,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     image: image || "",
                     imagePosition: imagePosition || "top",
                     ...extraImgData,
+                    updatedViaAdmin: true,
                     date: new Date().toISOString().split('T')[0]
                 };
                 announcements.unshift(newAnn); // En üste ekle
-                localStorage.setItem("announcements", JSON.stringify(announcements));
+                try {
+                    localStorage.setItem("announcements", JSON.stringify(announcements));
+                } catch (quotaErr) {
+                    console.error("LocalStorage kota hatası:", quotaErr);
+                    localStorage.setItem("announcements", prevAnnouncementsRaw);
+                    alert("Görsellerin toplam boyutu tarayıcı hafıza sınırını aştı! Lütfen daha az görsel ekleyin, ImgBB API anahtarı tanımlayın veya Yönetim Panelini Yonetim-Panelini-Ac.bat üzerinden çalıştırın.");
+                    return;
+                }
 
                 // Yeni haberi otomatik olarak Anasayfa Manşet Slider'ın da en üstüne ekle
                 const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
@@ -435,9 +459,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     content: content,
                     date: newAnn.date
                 });
-                localStorage.setItem("slider_items", JSON.stringify(allSlides));
+                try {
+                    localStorage.setItem("slider_items", JSON.stringify(allSlides));
+                } catch (_) {}
 
-                if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
+                if (typeof syncWithLocalServer === 'function') {
+                    await syncWithLocalServer(true);
+                }
                 
                 alertBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Haber / Duyuru başarıyla yayınlandı!';
                 announcementForm.reset();
@@ -619,8 +647,8 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     };
 
-    // Ortak Yenileme Fonksiyonu
-    const renderAll = async () => {
+    // Ortak Yenileme Fonksiyonu (Yalnızca arayüzü çizer; açılışta sunucuyu eski veriyle ezmez)
+    const renderAll = () => {
         updateStats();
         renderApplications();
         renderMembers();
@@ -629,11 +657,6 @@ document.addEventListener("DOMContentLoaded", () => {
         renderAnnouncementsList();
         renderSliderItems();
         renderInstagramItems();
-        
-        // Sunucuya sessizce kaydet
-        if (typeof syncWithLocalServer === 'function') {
-            await syncWithLocalServer(true);
-        }
     };
 
     // === SLIDER YÖNETİMİ BAŞLANGIÇ ===
@@ -1180,8 +1203,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (activeCropper) {
                 const userApiKey = localStorage.getItem("imgbb_api_key");
                 const hasImgbb = !!(userApiKey && userApiKey.trim() !== "");
-                const cropWidth = hasImgbb ? 1920 : 880;
-                const cropHeight = hasImgbb ? 1440 : 880;
+                const cropWidth = hasImgbb ? 1920 : 1200;
+                const cropHeight = hasImgbb ? 1440 : 1200;
 
                 const croppedCanvas = activeCropper.getCroppedCanvas({
                     maxWidth: cropWidth,
@@ -1191,39 +1214,80 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 if (croppedCanvas) {
-                    // Use compact JPEG quality so browser & localStorage stay fast and lightweight
-                    const quality = hasImgbb ? 0.85 : 0.68;
-                    const croppedDataUrl = croppedCanvas.toDataURL('image/jpeg', quality);
+                    const originalBtnText = newSaveBtn.innerHTML;
+                    newSaveBtn.disabled = true;
+                    newSaveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Görsel Hazırlanıyor...`;
 
-                    if (hasImgbb) {
-                        const originalBtnText = newSaveBtn.innerHTML;
-                        newSaveBtn.disabled = true;
-                        newSaveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Buluta Yükleniyor...`;
-
-                        const uploadedUrl = await uploadImageToImgBB(croppedDataUrl);
-                        
-                        newSaveBtn.disabled = false;
-                        newSaveBtn.innerHTML = originalBtnText;
-
-                        if (uploadedUrl) {
-                            onSaveCallback(uploadedUrl);
-                            closeCropperModal();
-                        } else {
-                            if (confirm("Görsel buluta yüklenemedi! API anahtarınız hatalı veya sınır aşımı olmuş olabilir. \n\nYine de görseli optimize edilmiş yerel formatta (Base64) kaydetmek ister misiniz?")) {
-                                const fallbackCanvas = activeCropper.getCroppedCanvas({
-                                    maxWidth: 640,
-                                    maxHeight: 480,
-                                    imageSmoothingEnabled: true,
-                                    imageSmoothingQuality: 'high'
+                    try {
+                        // 1. Önce yerel Node.js (server.js) veya PHP (api.php) sunucusuna gerçek dosya olarak yüklemeyi dene (localStorage 5MB sınırına takılmaz)
+                        if (window.location.protocol.startsWith("http")) {
+                            const serverDataUrl = croppedCanvas.toDataURL('image/jpeg', 0.82);
+                            try {
+                                const nodeUploadRes = await fetch("../api/upload-image", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ image: serverDataUrl, prefix: "haber" })
                                 });
-                                const fallbackDataUrl = fallbackCanvas.toDataURL('image/jpeg', 0.6);
-                                onSaveCallback(fallbackDataUrl);
+                                if (nodeUploadRes.ok && (nodeUploadRes.headers.get("content-type") || "").includes("application/json")) {
+                                    const nodeJson = await nodeUploadRes.json();
+                                    if (nodeJson && nodeJson.success && nodeJson.url) {
+                                        newSaveBtn.disabled = false;
+                                        newSaveBtn.innerHTML = originalBtnText;
+                                        onSaveCallback(nodeJson.url);
+                                        closeCropperModal();
+                                        return;
+                                    }
+                                }
+                            } catch (_) {}
+
+                            try {
+                                const phpUploadRes = await fetch("../api.php?action=upload_image", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ image: serverDataUrl, prefix: "haber" })
+                                });
+                                if (phpUploadRes.ok && (phpUploadRes.headers.get("content-type") || "").includes("application/json")) {
+                                    const phpJson = await phpUploadRes.json();
+                                    if (phpJson && phpJson.success && phpJson.url) {
+                                        newSaveBtn.disabled = false;
+                                        newSaveBtn.innerHTML = originalBtnText;
+                                        onSaveCallback(phpJson.url);
+                                        closeCropperModal();
+                                        return;
+                                    }
+                                }
+                            } catch (_) {}
+                        }
+
+                        // 2. ImgBB tanımlıysa buluta yükle
+                        if (hasImgbb) {
+                            const hdDataUrl = croppedCanvas.toDataURL('image/jpeg', 0.85);
+                            const uploadedUrl = await uploadImageToImgBB(hdDataUrl);
+                            if (uploadedUrl) {
+                                newSaveBtn.disabled = false;
+                                newSaveBtn.innerHTML = originalBtnText;
+                                onSaveCallback(uploadedUrl);
                                 closeCropperModal();
+                                return;
                             }
                         }
-                    } else {
-                        // Directly use optimized local base64 without any upload popups
-                        onSaveCallback(croppedDataUrl);
+
+                        // 3. Yedek: Optimize edilmiş hafif JPEG Base64 (7 adet ek görsel bile 5MB sınırını aşmaz)
+                        const compactCanvas = activeCropper.getCroppedCanvas({
+                            maxWidth: 720,
+                            maxHeight: 720,
+                            imageSmoothingEnabled: true,
+                            imageSmoothingQuality: 'high'
+                        });
+                        const compactDataUrl = (compactCanvas || croppedCanvas).toDataURL('image/jpeg', 0.60);
+                        newSaveBtn.disabled = false;
+                        newSaveBtn.innerHTML = originalBtnText;
+                        onSaveCallback(compactDataUrl);
+                        closeCropperModal();
+                    } catch (cropErr) {
+                        console.error("Görsel işleme hatası:", cropErr);
+                        newSaveBtn.disabled = false;
+                        newSaveBtn.innerHTML = originalBtnText;
                         closeCropperModal();
                     }
                 } else {
@@ -1269,9 +1333,12 @@ document.addEventListener("DOMContentLoaded", () => {
                         URL.revokeObjectURL(objectUrl);
                     }
 
-                    openCropperWithImage(targetUrl, defaultRatio, (croppedDataUrl) => {
-                        setImageInputValue(textInput, croppedDataUrl);
-                        if (previewImg) previewImg.src = croppedDataUrl;
+                    openCropperWithImage(targetUrl, defaultRatio, (croppedResult) => {
+                        setImageInputValue(textInput, croppedResult);
+                        const previewSrc = croppedResult.startsWith("data:") || croppedResult.startsWith("http") || croppedResult.startsWith("../")
+                            ? croppedResult
+                            : "../" + croppedResult;
+                        if (previewImg) previewImg.src = previewSrc;
                         if (previewContainer) previewContainer.style.display = "block";
                     });
                 };
@@ -1293,11 +1360,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (val) {
                 const src = val.startsWith("data:") ? val : (val.startsWith("../") ? val : "../" + val);
-                openCropperWithImage(src, defaultRatio, (croppedDataUrl) => {
-                    setImageInputValue(textInputId, croppedDataUrl);
+                openCropperWithImage(src, defaultRatio, (croppedResult) => {
+                    setImageInputValue(textInputId, croppedResult);
                     const previewImg = document.getElementById(previewImgId);
                     const previewContainer = document.getElementById(previewContainerId);
-                    if (previewImg) previewImg.src = croppedDataUrl;
+                    const previewSrc = croppedResult.startsWith("data:") || croppedResult.startsWith("http") || croppedResult.startsWith("../")
+                        ? croppedResult
+                        : "../" + croppedResult;
+                    if (previewImg) previewImg.src = previewSrc;
                     if (previewContainer) previewContainer.style.display = "block";
                 });
             } else {
@@ -1384,13 +1454,29 @@ document.addEventListener("DOMContentLoaded", () => {
             let data = null;
             let connectedMode = "";
 
+            // Eğer yerelde henüz sunucuya gönderilmemiş bekleyen değişiklikler varsa (db_dirty),
+            // asla sunucudan eski veriyi çekip yereldeki haberi silme; önce yereldeki veriyi sunucuya gönder!
+            if (localStorage.getItem("db_dirty") === "true") {
+                await syncWithLocalServer(true);
+                renderAll();
+                isServerConnected = true;
+                banner.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
+                banner.style.borderColor = "rgba(16, 185, 129, 0.25)";
+                banner.style.color = "#065f46";
+                icon.className = "fa-solid fa-circle-check";
+                icon.style.color = "#10b981";
+                icon.classList.remove("fa-spin", "fa-circle-notch");
+                if (syncBtn) syncBtn.style.display = "inline-flex";
+                return;
+            }
+
             // Try fetching from local Node.js API or local PHP API first if running on HTTP server
             if (window.location.protocol.startsWith('http')) {
                 // A. Try Node.js local development server status first
                 try {
                     const nodeStatusUrl = "../api/status";
                     const response = await fetch(nodeStatusUrl);
-                    if (response.ok) {
+                    if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
                         const statusData = await response.json();
                         if (statusData.success) {
                             connectedMode = "Yerel Geliştirme Sunucusu (Node.js/Git)";
@@ -1415,7 +1501,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     try {
                         const localApiUrl = "../api.php?action=get_data";
                         const response = await fetch(localApiUrl);
-                        if (response.ok) {
+                        if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
                             data = await response.json();
                             connectedMode = "Yerel Sunucu (PHP/data)";
                         }
@@ -1427,7 +1513,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Fallback to Cloud DB if local fetch failed or not running on http
             if (!data) {
-                const url = typeof CLOUD_DB_URL !== 'undefined' ? CLOUD_DB_URL : "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb";
+                const url = typeof getActiveCloudDbUrl === 'function' ? getActiveCloudDbUrl() : (typeof CLOUD_DB_URL !== 'undefined' ? CLOUD_DB_URL : "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb");
                 const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
                 if (!response.ok) {
                     throw new Error("HTTP error " + response.status);

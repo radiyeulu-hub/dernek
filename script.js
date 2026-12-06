@@ -612,13 +612,120 @@ document.addEventListener('DOMContentLoaded', () => {
             memberStat.setAttribute('data-target', 1000 + members.length);
         }
 
-        // 11. Dinamik Haber Detay Yorum Sistemi
+        // 11. Dinamik Haber Detay Yorum ve Yönetici Güncellemeleri (Statik haber-*.html sayfaları dahil)
         const initialNewsDetailContent = document.querySelector('.news-detail-content');
         if (initialNewsDetailContent) {
             const pathParts = window.location.pathname.split('/');
             const filename = pathParts[pathParts.length - 1];
             if (filename !== 'haber-detay.html' && filename !== 'haber-detay') {
                 const pageId = filename.replace('.html', '') || 'general-news';
+                const allAnnouncements = JSON.parse(localStorage.getItem('announcements') || '[]');
+                const matchedAnn = allAnnouncements.find(a =>
+                    a && (
+                        (a.link && a.link.replace(/\.html$/i, '') === pageId) ||
+                        a.id === pageId ||
+                        a.id === 'ann-' + pageId.replace(/^haber-/, '')
+                    )
+                );
+
+                if (matchedAnn) {
+                    const cleanImg = (u) => (!u ? '' : (u.startsWith('../') ? u.substring(3) : u));
+                    const MAX_EXTRA = 7;
+
+                    if (matchedAnn.updatedViaAdmin) {
+                        const extraImages = {};
+                        const extraPositions = {};
+                        const usedImages = {};
+                        for (let i = 1; i <= MAX_EXTRA; i++) {
+                            extraImages[i] = matchedAnn[`image${i}`];
+                            extraPositions[i] = matchedAnn[`image${i}Position`] || 'gallery';
+                            usedImages[i] = false;
+                        }
+
+                        const getInlineImgHTML = (idx) => {
+                            const url = cleanImg(extraImages[idx]);
+                            if (!url) return '';
+                            usedImages[idx] = true;
+                            return `
+                                <div class="news-inline-image" style="margin: 28px 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); border: 1px solid var(--border-color);">
+                                    <img src="${url}" style="width: 100%; height: auto; max-height: 650px; object-fit: contain; background-color: var(--bg-color); display: block;" alt="Haber Görseli ${idx}">
+                                </div>
+                            `;
+                        };
+
+                        let bodyHTML = '';
+                        const paragraphs = (matchedAnn.content || '').split('\n').map(p => p.trim()).filter(p => p);
+
+                        for (let i = 1; i <= MAX_EXTRA; i++) {
+                            if (extraImages[i] && extraPositions[i] === 'top') {
+                                bodyHTML += getInlineImgHTML(i);
+                            }
+                        }
+
+                        paragraphs.forEach((paraText, idx) => {
+                            let foundPlaceholder = false;
+                            for (let i = 1; i <= MAX_EXTRA; i++) {
+                                if (paraText.includes(`[RESIM${i}]`)) {
+                                    bodyHTML += getInlineImgHTML(i);
+                                    foundPlaceholder = true;
+                                    break;
+                                }
+                            }
+                            if (!foundPlaceholder) {
+                                bodyHTML += `<p style="margin-bottom: 20px;">${paraText}</p>`;
+                            }
+                            const currentParaNum = idx + 1;
+                            for (let i = 1; i <= MAX_EXTRA; i++) {
+                                if (extraImages[i] && !usedImages[i] && extraPositions[i] === `p${currentParaNum}`) {
+                                    bodyHTML += getInlineImgHTML(i);
+                                }
+                            }
+                        });
+
+                        let galleryHTML = '';
+                        let hasUnused = false;
+                        for (let i = 1; i <= MAX_EXTRA; i++) {
+                            if (extraImages[i] && !usedImages[i]) {
+                                hasUnused = true;
+                                const gUrl = cleanImg(extraImages[i]);
+                                galleryHTML += `
+                                    <div style="flex: 1 1 250px; max-width: 350px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+                                        <img src="${gUrl}" style="width: 100%; height: 220px; object-fit: cover; object-position: center top; display: block;" alt="Galeri Görseli ${i}">
+                                    </div>
+                                `;
+                            }
+                        }
+                        if (hasUnused) {
+                            bodyHTML += `
+                                <div class="dynamic-extra-gallery" style="margin-top: 40px; border-top: 1px solid var(--border-color); padding-top: 30px;">
+                                    <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 16px; color: var(--text-main);">Haber Görselleri</h4>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+                                        ${galleryHTML}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        const mainImageSrc = cleanImg(matchedAnn.image || 'cover-kamp-istisare-toplantisi.webp');
+                        const mainImgHTML = mainImageSrc ? `<img src="${mainImageSrc}" alt="${matchedAnn.title}" class="main-img" style="width: 100%; height: auto; max-height: 680px; aspect-ratio: auto; object-fit: contain; background-color: var(--bg-color); border-radius: 20px; margin-bottom: 24px;">` : '';
+                        const mainImgTop = (matchedAnn.imagePosition || 'top') === 'top' ? mainImgHTML : '';
+                        const mainImgBottom = (matchedAnn.imagePosition || 'top') === 'bottom' ? `<div style="margin-top: 30px;">${mainImgHTML}</div>` : '';
+
+                        initialNewsDetailContent.innerHTML = `
+                            ${mainImgTop}
+                            <div class="news-meta" style="margin-bottom: 20px; display: flex; gap: 15px; color: var(--text-muted); font-size: 0.9rem;">
+                                <span><i class="fa-solid fa-tag" style="color: var(--primary);"></i> ${matchedAnn.category || 'Kurumsal'}</span>
+                                <span><i class="fa-regular fa-calendar" style="color: var(--primary);"></i> ${matchedAnn.date || ''}</span>
+                            </div>
+                            <h1 style="font-size: 2.2rem; font-family: 'Outfit', sans-serif; font-weight: 800; margin-bottom: 24px; color: var(--text-main); line-height: 1.3;">${matchedAnn.title}</h1>
+                            <div class="news-body-text" style="font-size: 1.05rem; line-height: 1.8; color: var(--text-main); text-align: justify;">
+                                ${bodyHTML}
+                            </div>
+                            ${mainImgBottom}
+                        `;
+                    }
+                }
+
                 window.initCommentsSystem(pageId);
             }
         }

@@ -41,6 +41,36 @@ const server = http.createServer((req, res) => {
         return;
     }
 
+    // API Endpoint: Upload a single image file immediately (prevents localStorage 5MB quota overflow)
+    if (req.method === 'POST' && req.url === '/api/upload-image') {
+        let body = '';
+        req.on('data', chunk => {
+            body += chunk.toString();
+        });
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body);
+                const val = payload && payload.image;
+                const match = typeof val === 'string' && val.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+                if (!match) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ success: false, error: 'Geçersiz görsel verisi.' }));
+                    return;
+                }
+                const ext = match[1] === 'png' ? 'png' : (match[1] === 'webp' ? 'webp' : 'jpg');
+                const safePrefix = String(payload.prefix || 'haber').replace(/[^a-zA-Z0-9-_]/g, '-');
+                const filename = `cover-${safePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+                fs.writeFileSync(path.join(__dirname, filename), Buffer.from(match[2], 'base64'));
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: true, url: filename }));
+            } catch (err) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: false, error: err.message }));
+            }
+        });
+        return;
+    }
+
     // API Endpoint: Save changes to js/auth-shared.js
     if (req.method === 'POST' && req.url === '/api/save') {
         let body = '';
@@ -52,7 +82,7 @@ const server = http.createServer((req, res) => {
                 const data = JSON.parse(body);
 
                 // Base64 görselleri otomatik olarak gerçek görsel dosyasına (.jpg) dönüştür (aynı görseli tek dosya olarak kaydeder)
-                const savedImageFiles = [];
+                const referencedImageFiles = new Set();
                 const seenBase64 = new Map();
                 const extractBase64Image = (val, prefixName) => {
                     if (typeof val === 'string' && val.startsWith('data:image/')) {
@@ -66,10 +96,16 @@ const server = http.createServer((req, res) => {
                             const filename = `cover-${safePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
                             const fullOutPath = path.join(__dirname, filename);
                             fs.writeFileSync(fullOutPath, Buffer.from(match[2], 'base64'));
-                            savedImageFiles.push(filename);
+                            referencedImageFiles.add(filename);
                             seenBase64.set(val, filename);
                             return filename;
                         }
+                    } else if (typeof val === 'string' && val && !val.startsWith('http') && !val.startsWith('data:')) {
+                        const cleanName = val.replace(/^\.\.\//, '');
+                        if (fs.existsSync(path.join(__dirname, cleanName))) {
+                            referencedImageFiles.add(cleanName);
+                        }
+                        return cleanName;
                     }
                     return val;
                 };
@@ -146,22 +182,27 @@ const DEFAULT_INSTAGRAM_POSTS = ${JSON.stringify(data.instagram_posts || [], nul
 
 ${functionsSection}`;
 
-                // Write the updated content back to the file
+                // Write the updated content back to js/auth-shared.js and data/database.php
                 fs.writeFileSync(AUTH_SHARED_PATH, updatedContent, 'utf8');
+                const phpDbPath = path.join(__dirname, 'data', 'database.php');
+                if (fs.existsSync(path.dirname(phpDbPath))) {
+                    const phpHeader = "<?php\nif (!defined('SECURE_API')) {\n    header('HTTP/1.1 403 Forbidden');\n    exit('Erişim Engellendi.');\n}\n?>\n";
+                    fs.writeFileSync(phpDbPath, phpHeader + JSON.stringify(data, null, 4), 'utf8');
+                }
                 console.log(`[Sunucu] js/auth-shared.js başarıyla güncellendi. Yeni Sürüm: ${dbVersion}`);
 
                 // Git add, commit ve push işlemlerini çalıştır (kaydedilen yeni görsel dosyaları dahil)
                 const { exec } = require('child_process');
-                const filesToAdd = ['js/auth-shared.js', ...savedImageFiles].map(f => `"${f}"`).join(' ');
-                exec(`git add ${filesToAdd} && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git push origin main`, (gitErr, stdout, stderr) => {
+                const filesToAdd = ['js/auth-shared.js', 'data/database.php', ...referencedImageFiles].map(f => `"${f}"`).join(' ');
+                exec(`git add ${filesToAdd} && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git pull --rebase origin main && git push origin main`, (gitErr, stdout, stderr) => {
                     if (gitErr) {
-                        console.error('[Sunucu] Git push başarısız oldu:', gitErr);
+                        console.error('[Sunucu] Git push uyarısı:', gitErr.message);
                         res.writeHead(200, { 'Content-Type': 'application/json' });
-                        res.end(JSON.stringify({ success: true, version: dbVersion, gitPush: false, gitError: gitErr.message }));
+                        res.end(JSON.stringify({ success: true, version: dbVersion, savedData: data, gitPush: false, gitError: gitErr.message }));
                     } else {
                         console.log('[Sunucu] Git push başarıyla tamamlandı.');
                         res.writeHead(200, { 'Content-Type': 'application/json' });
-                        res.end(JSON.stringify({ success: true, version: dbVersion, gitPush: true }));
+                        res.end(JSON.stringify({ success: true, version: dbVersion, savedData: data, gitPush: true }));
                     }
                 });
             } catch (err) {

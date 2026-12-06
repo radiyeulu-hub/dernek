@@ -401,6 +401,16 @@ const REMOVED_TEST_IDS = new Set([
     "slide-ann-deneme-haberi"
 ]);
 
+function safeSetStorage(key, value) {
+    try {
+        localStorage.setItem(key, value);
+        return true;
+    } catch (err) {
+        console.error(`LocalStorage yazma hatası (${key}):`, err);
+        return false;
+    }
+}
+
 // Varsayılan haberlerin görsellerini, ek görsellerini ve bağlantılarını koruyan birleştirici
 function mergeAnnouncementsWithDefaults(incomingList) {
     const deletedIds = new Set(JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]"));
@@ -411,22 +421,22 @@ function mergeAnnouncementsWithDefaults(incomingList) {
         return DEFAULT_ANNOUNCEMENTS;
     }
     const merged = incomingList
-        .filter(item => !REMOVED_TEST_IDS.has(item.id) && !deletedIds.has(item.id))
+        .filter(item => item && !REMOVED_TEST_IDS.has(item.id) && !deletedIds.has(item.id))
         .map(item => {
-        const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === item.id || d.title === item.title);
+        const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === item.id || (!item.id && d.title === item.title));
         if (def) {
             return {
                 ...def,
                 ...item,
-                image: item.image || def.image,
-                image1: item.image1 || def.image1,
-                image2: item.image2 || def.image2,
-                image3: item.image3 || def.image3,
-                image4: item.image4 || def.image4,
-                image5: item.image5 || def.image5,
-                image6: item.image6 || def.image6,
-                image7: item.image7 || def.image7,
-                link: item.link || def.link
+                image: item.image !== undefined ? item.image : def.image,
+                image1: item.image1 !== undefined ? item.image1 : def.image1,
+                image2: item.image2 !== undefined ? item.image2 : def.image2,
+                image3: item.image3 !== undefined ? item.image3 : def.image3,
+                image4: item.image4 !== undefined ? item.image4 : def.image4,
+                image5: item.image5 !== undefined ? item.image5 : def.image5,
+                image6: item.image6 !== undefined ? item.image6 : def.image6,
+                image7: item.image7 !== undefined ? item.image7 : def.image7,
+                link: item.link !== undefined ? item.link : def.link
             };
         }
         return item;
@@ -462,15 +472,15 @@ function mergeSlidesWithDefaults(incomingSlides) {
         return DEFAULT_SLIDES;
     }
     const merged = incomingSlides
-        .filter(item => !REMOVED_TEST_IDS.has(item.id) && !deletedSlideIds.has(item.id))
+        .filter(item => item && !REMOVED_TEST_IDS.has(item.id) && !deletedSlideIds.has(item.id))
         .map(item => {
-        const def = DEFAULT_SLIDES.find(d => d.id === item.id || d.title === item.title);
+        const def = DEFAULT_SLIDES.find(d => d.id === item.id || (!item.id && d.title === item.title));
         if (def) {
             return {
                 ...def,
                 ...item,
-                image: item.image || def.image,
-                link: item.link || def.link
+                image: item.image !== undefined ? item.image : def.image,
+                link: item.link !== undefined ? item.link : def.link
             };
         }
         return item;
@@ -497,27 +507,48 @@ function mergeSlidesWithDefaults(incomingSlides) {
 
 // LocalStorage başlatma fonksiyonu
 function initializeDatabase() {
+    const storedVersion = localStorage.getItem("dernek_db_version");
+    const isDirty = localStorage.getItem("db_dirty") === "true";
+
     if (!localStorage.getItem("dernek_initialized_cloud")) {
-        if (!localStorage.getItem("members")) localStorage.setItem("members", JSON.stringify(DEFAULT_MEMBERS));
-        if (!localStorage.getItem("announcements")) localStorage.setItem("announcements", JSON.stringify(DEFAULT_ANNOUNCEMENTS));
-        if (!localStorage.getItem("comments")) localStorage.setItem("comments", JSON.stringify(DEFAULT_COMMENTS));
-        if (!localStorage.getItem("suggestions")) localStorage.setItem("suggestions", JSON.stringify(DEFAULT_SUGGESTIONS));
-        if (!localStorage.getItem("slider_items")) localStorage.setItem("slider_items", JSON.stringify(DEFAULT_SLIDES));
-        if (!localStorage.getItem("instagram_posts")) localStorage.setItem("instagram_posts", JSON.stringify(DEFAULT_INSTAGRAM_POSTS));
-        if (!localStorage.getItem("projects")) localStorage.setItem("projects", JSON.stringify(DEFAULT_PROJECTS));
-        if (!localStorage.getItem("admin_password")) localStorage.setItem("admin_password", DEFAULT_ADMIN_PASSWORD);
-        localStorage.setItem("dernek_initialized_cloud", "true");
+        if (!localStorage.getItem("members")) safeSetStorage("members", JSON.stringify(DEFAULT_MEMBERS));
+        if (!localStorage.getItem("announcements")) safeSetStorage("announcements", JSON.stringify(DEFAULT_ANNOUNCEMENTS));
+        if (!localStorage.getItem("comments")) safeSetStorage("comments", JSON.stringify(DEFAULT_COMMENTS));
+        if (!localStorage.getItem("suggestions")) safeSetStorage("suggestions", JSON.stringify(DEFAULT_SUGGESTIONS));
+        if (!localStorage.getItem("slider_items")) safeSetStorage("slider_items", JSON.stringify(DEFAULT_SLIDES));
+        if (!localStorage.getItem("instagram_posts")) safeSetStorage("instagram_posts", JSON.stringify(DEFAULT_INSTAGRAM_POSTS));
+        if (!localStorage.getItem("projects")) safeSetStorage("projects", JSON.stringify(DEFAULT_PROJECTS));
+        if (!localStorage.getItem("admin_password")) safeSetStorage("admin_password", DEFAULT_ADMIN_PASSWORD);
+        safeSetStorage("dernek_initialized_cloud", "true");
+        safeSetStorage("dernek_db_version", DB_VERSION);
+    } else if (storedVersion !== DB_VERSION && !isDirty) {
+        // Yeni sürüm deploy edildiğinde güncel varsayılan verileri yükle ama yerel özel haberleri de koru
+        const localAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
+        const customLocalAnns = localAnns.filter(a => a && !DEFAULT_ANNOUNCEMENTS.some(d => d.id === a.id));
+        safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults([...DEFAULT_ANNOUNCEMENTS, ...customLocalAnns])));
+
+        const localSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
+        const customLocalSlides = localSlides.filter(s => s && !DEFAULT_SLIDES.some(d => d.id === s.id));
+        safeSetStorage("slider_items", JSON.stringify(mergeSlidesWithDefaults([...DEFAULT_SLIDES, ...customLocalSlides])));
+
+        safeSetStorage("instagram_posts", JSON.stringify(DEFAULT_INSTAGRAM_POSTS));
+        safeSetStorage("projects", JSON.stringify(DEFAULT_PROJECTS));
+        safeSetStorage("dernek_db_version", DB_VERSION);
     } else {
         // Önceki haberlerin resimleri veya bağlantıları eksikse varsayılanlarla tamamla
         const currentAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
-        localStorage.setItem("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(currentAnns)));
+        safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(currentAnns)));
         const currentSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
-        localStorage.setItem("slider_items", JSON.stringify(mergeSlidesWithDefaults(currentSlides)));
+        safeSetStorage("slider_items", JSON.stringify(mergeSlidesWithDefaults(currentSlides)));
     }
 }
 
-// Global Bulut Depolama Veritabanı Adresi (jsonblob.com - PHP/Veritabanı sunucusu gerektirmez, tüm dünyada ortaktır)
+// Global Bulut Depolama Veritabanı Adresi
 const CLOUD_DB_URL = "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb";
+
+function getActiveCloudDbUrl() {
+    return localStorage.getItem("active_cloud_db_url") || CLOUD_DB_URL;
+}
 
 // Sunucudan (Bulut veya Yerel Veritabanından) veri senkronizasyonu
 async function syncDataFromServer() {
@@ -532,15 +563,27 @@ async function syncDataFromServer() {
             return;
         }
 
-        // 1. Try local PHP api.php first if running on HTTP server
+        // 1. Try local Node.js or PHP API first if running on HTTP server
         if (window.location.protocol.startsWith('http')) {
             const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
+            try {
+                const statusRes = await fetch((isSubdir ? "../" : "") + "api/status");
+                if (statusRes.ok && (statusRes.headers.get("content-type") || "").includes("application/json")) {
+                    const statusJson = await statusRes.json();
+                    if (statusJson && statusJson.success) {
+                        triggerContentUpdate();
+                        return;
+                    }
+                }
+            } catch (_) {}
+
             const localApiUrl = (isSubdir ? "../" : "") + "api.php?action=get_data";
             try {
                 const res = await fetch(localApiUrl);
-                if (res.ok) {
+                const ct = res.headers.get("content-type") || "";
+                if (res.ok && ct.includes("application/json")) {
                     const data = await res.json();
-                    if (data) {
+                    if (data && (data.members || data.announcements)) {
                         saveLocalData(data);
                         console.log("Yerel PHP veritabanı başarıyla yerel tarayıcı ile senkronize edildi.");
                         triggerContentUpdate();
@@ -548,12 +591,13 @@ async function syncDataFromServer() {
                     }
                 }
             } catch (localErr) {
-                console.log("Yerel PHP API aktif değil veya erişilemedi, bulut veritabanı denenecek.", localErr);
+                console.log("Yerel PHP API aktif değil veya erişilemedi.");
             }
         }
 
         // 2. Fallback to Cloud JSONBlob DB
-        const res = await fetch(CLOUD_DB_URL, {
+        const cloudUrl = getActiveCloudDbUrl();
+        const res = await fetch(cloudUrl, {
             headers: { 'Accept': 'application/json' }
         });
         if (res.ok) {
@@ -563,32 +607,30 @@ async function syncDataFromServer() {
                 console.log("Bulut veritabanı başarıyla yerel tarayıcı ile senkronize edildi.");
                 triggerContentUpdate();
             }
-        } else if (res.status === 404) {
-            console.log("Bulut veritabanı bulunamadı, başlangıç verileri yükleniyor...");
-            await uploadDataToCloud();
         }
     } catch (e) {
-        console.error("Veritabanı senkronizasyon hatası:", e);
+        console.log("Statik / yerel veri katmanı kullanılıyor.");
     }
 }
 
 function saveLocalData(data) {
+    if (!data) return;
     if (Array.isArray(data.deleted_announcement_ids)) {
         const localDel = JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]");
-        localStorage.setItem("deleted_announcement_ids", JSON.stringify([...new Set([...localDel, ...data.deleted_announcement_ids])]));
+        safeSetStorage("deleted_announcement_ids", JSON.stringify([...new Set([...localDel, ...data.deleted_announcement_ids])]));
     }
     if (Array.isArray(data.deleted_slide_ids)) {
         const localDelSlides = JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]");
-        localStorage.setItem("deleted_slide_ids", JSON.stringify([...new Set([...localDelSlides, ...data.deleted_slide_ids])]));
+        safeSetStorage("deleted_slide_ids", JSON.stringify([...new Set([...localDelSlides, ...data.deleted_slide_ids])]));
     }
-    if (data.members) localStorage.setItem("members", JSON.stringify(data.members));
-    if (data.announcements) localStorage.setItem("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(data.announcements)));
-    if (data.comments) localStorage.setItem("comments", JSON.stringify(data.comments));
-    if (data.suggestions) localStorage.setItem("suggestions", JSON.stringify(data.suggestions));
-    if (data.slider_items) localStorage.setItem("slider_items", JSON.stringify(mergeSlidesWithDefaults(data.slider_items)));
-    if (data.instagram_posts) localStorage.setItem("instagram_posts", JSON.stringify(data.instagram_posts));
-    if (data.projects) localStorage.setItem("projects", JSON.stringify(data.projects));
-    if (data.admin_password) localStorage.setItem("admin_password", data.admin_password);
+    if (data.members) safeSetStorage("members", JSON.stringify(data.members));
+    if (data.announcements) safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(data.announcements)));
+    if (data.comments) safeSetStorage("comments", JSON.stringify(data.comments));
+    if (data.suggestions) safeSetStorage("suggestions", JSON.stringify(data.suggestions));
+    if (data.slider_items) safeSetStorage("slider_items", JSON.stringify(mergeSlidesWithDefaults(data.slider_items)));
+    if (data.instagram_posts) safeSetStorage("instagram_posts", JSON.stringify(data.instagram_posts));
+    if (data.projects) safeSetStorage("projects", JSON.stringify(data.projects));
+    if (data.admin_password) safeSetStorage("admin_password", data.admin_password);
 }
 
 function triggerContentUpdate() {
@@ -624,9 +666,16 @@ async function uploadDataToCloud() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dataToSave)
                 });
-                if (res.ok) {
+                const ct = res.headers.get("content-type") || "";
+                if (res.ok && ct.includes("application/json")) {
                     const resData = await res.json();
-                    if (resData.success) {
+                    if (resData && resData.success) {
+                        if (resData.savedData) {
+                            saveLocalData(resData.savedData);
+                        }
+                        if (resData.version) {
+                            safeSetStorage("dernek_db_version", String(resData.version));
+                        }
                         console.log("Tüm değişiklikler yerel Node.js sunucusuna ve js/auth-shared.js dosyasına kaydedildi.");
                         return true;
                     }
@@ -643,17 +692,25 @@ async function uploadDataToCloud() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dataToSave)
                 });
-                if (res.ok) {
-                    console.log("Tüm değişiklikler yerel PHP veritabanına kaydedildi.");
-                    return true;
+                const ct = res.headers.get("content-type") || "";
+                if (res.ok && ct.includes("application/json")) {
+                    const resData = await res.json();
+                    if (resData && resData.success) {
+                        if (resData.savedData) {
+                            saveLocalData(resData.savedData);
+                        }
+                        console.log("Tüm değişiklikler yerel PHP veritabanına kaydedildi.");
+                        return true;
+                    }
                 }
             } catch (localErr) {
-                console.log("Yerel PHP API'ye kaydedilemedi, bulut denenecek.", localErr);
+                console.log("Yerel PHP API'ye kaydedilemedi, bulut denenecek.");
             }
         }
 
         // 3. Fallback to Cloud JSONBlob DB
-        const res = await fetch(CLOUD_DB_URL, {
+        const cloudUrl = getActiveCloudDbUrl();
+        const res = await fetch(cloudUrl, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -665,9 +722,27 @@ async function uploadDataToCloud() {
             console.log("Tüm değişiklikler ortak bulut veritabanına kaydedildi.");
             return true;
         }
+        if (res.status === 404) {
+            const createRes = await fetch("https://jsonblob.com/api/jsonBlob", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(dataToSave)
+            });
+            if (createRes.ok) {
+                const loc = createRes.headers.get("Location") || createRes.headers.get("location");
+                if (loc) {
+                    const httpsLoc = loc.replace(/^http:\/\//i, "https://");
+                    safeSetStorage("active_cloud_db_url", httpsLoc);
+                    return true;
+                }
+            }
+        }
         throw new Error("HTTP error " + res.status);
     } catch (e) {
-        console.error("Bulut veritabanına kaydetme hatası:", e);
+        console.warn("Uzak sunucuya erişilemedi, değişiklikler yerel depoda korundu:", e.message);
         return false;
     }
 }

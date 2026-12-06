@@ -72,7 +72,47 @@ function save_db($data) {
 
 $action = isset($_GET['action']) ? $_GET['action'] : '';
 
+function extract_base64_image($val, $prefix = 'haber') {
+    if (!is_string($val)) return $val;
+    if (strpos($val, 'data:image/') === 0) {
+        if (preg_match('/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/', $val, $matches)) {
+            $raw_ext = strtolower($matches[1]);
+            $ext = ($raw_ext === 'png') ? 'png' : (($raw_ext === 'webp') ? 'webp' : 'jpg');
+            $safe_prefix = preg_replace('/[^a-zA-Z0-9-_]/', '-', (string)$prefix);
+            $upload_dir = __DIR__ . '/uploads';
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0755, true);
+            }
+            $filename = 'uploads/cover-' . $safe_prefix . '-' . time() . '-' . mt_rand(100, 999) . '.' . $ext;
+            $decoded = base64_decode($matches[2]);
+            if ($decoded !== false && file_put_contents(__DIR__ . '/' . $filename, $decoded) !== false) {
+                return $filename;
+            }
+        }
+    } elseif ($val !== '' && strpos($val, 'http') !== 0 && strpos($val, '../') === 0) {
+        return substr($val, 3);
+    }
+    return $val;
+}
+
 switch ($action) {
+    case 'upload_image':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(["success" => false, "message" => "Yalnızca POST isteği kabul edilir."]);
+            exit;
+        }
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!$input || empty($input['image'])) {
+            http_response_code(400);
+            echo json_encode(["success" => false, "message" => "Görsel verisi bulunamadı."]);
+            exit;
+        }
+        $prefix = isset($input['prefix']) ? $input['prefix'] : 'haber';
+        $saved_url = extract_base64_image($input['image'], $prefix);
+        echo json_encode(["success" => true, "url" => $saved_url]);
+        break;
+
     case 'get_data':
         $db = read_db();
         // Şifreleri dış dünyaya gönderme (Güvenlik için admin_password'ü kaldırıyoruz)
@@ -183,6 +223,42 @@ switch ($action) {
             exit;
         }
         
+        if (isset($input['announcements']) && is_array($input['announcements'])) {
+            foreach ($input['announcements'] as $idx => $ann) {
+                $ann_id = isset($ann['id']) ? $ann['id'] : 'haber';
+                if (!empty($ann['image'])) {
+                    $input['announcements'][$idx]['image'] = extract_base64_image($ann['image'], $ann_id);
+                }
+                for ($i = 1; $i <= 7; $i++) {
+                    $key = 'image' . $i;
+                    if (!empty($ann[$key])) {
+                        $input['announcements'][$idx][$key] = extract_base64_image($ann[$key], $ann_id . '-' . $i);
+                    }
+                }
+            }
+        }
+        if (isset($input['slider_items']) && is_array($input['slider_items'])) {
+            foreach ($input['slider_items'] as $idx => $sl) {
+                if (!empty($sl['image'])) {
+                    $input['slider_items'][$idx]['image'] = extract_base64_image($sl['image'], isset($sl['id']) ? $sl['id'] : 'slider');
+                }
+            }
+        }
+        if (isset($input['instagram_posts']) && is_array($input['instagram_posts'])) {
+            foreach ($input['instagram_posts'] as $idx => $ig) {
+                if (!empty($ig['image'])) {
+                    $input['instagram_posts'][$idx]['image'] = extract_base64_image($ig['image'], isset($ig['id']) ? $ig['id'] : 'insta');
+                }
+            }
+        }
+        if (isset($input['projects']) && is_array($input['projects'])) {
+            foreach ($input['projects'] as $idx => $pr) {
+                if (!empty($pr['image'])) {
+                    $input['projects'][$idx]['image'] = extract_base64_image($pr['image'], isset($pr['id']) ? $pr['id'] : 'proje');
+                }
+            }
+        }
+
         // PHP ile veri kaydetme
         $db = read_db();
         
@@ -199,7 +275,9 @@ switch ($action) {
         if (isset($input['admin_password'])) $db['admin_password'] = $input['admin_password'];
         
         if (save_db($db)) {
-            echo json_encode(["success" => true, "version" => time()]);
+            $safe_return = $db;
+            unset($safe_return['admin_password']);
+            echo json_encode(["success" => true, "version" => time(), "savedData" => $safe_return]);
         } else {
             http_response_code(500);
             echo json_encode(["success" => false, "message" => "Değişiklikler sunucuya kaydedilemedi."]);
