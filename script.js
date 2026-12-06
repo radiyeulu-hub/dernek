@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
             slides[currentSlide].classList.remove('active');
             currentSlide = (currentSlide + 1) % slides.length;
             slides[currentSlide].classList.add('active');
-        }, 6500); // Switch every 6.5 seconds
+        }, 5500); // Switch every 5.5 seconds
     }
 
     // 6. Scroll Progress Bar
@@ -773,7 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.newsSliderInterval) clearInterval(window.newsSliderInterval);
                 window.newsSliderInterval = setInterval(() => {
                     updateSlider(currentNewsSlide + 1);
-                }, 9000);
+                }, 7000);
             };
 
             const updateSlider = (index) => {
@@ -912,7 +912,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     a.innerHTML = `<span class="ticker-date">${formattedDate}</span> ${ann.title}`;
                     tickerContent.appendChild(a);
                 });
-                const durationSec = Math.max(90, announcements.length * 12);
+                const durationSec = Math.max(70, Math.round(announcements.length * 9.5));
                 tickerContent.style.animationDuration = `${durationSec}s`;
             }
         }
