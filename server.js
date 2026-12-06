@@ -23,10 +23,11 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-    // CORS headers
+    // CORS & Private Network Access headers (canlı siteden veya file:// üzerinden yerel sunucuya senkronizasyon için)
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
     if (req.method === 'OPTIONS') {
         res.writeHead(204);
@@ -43,12 +44,13 @@ const server = http.createServer((req, res) => {
 
     // API Endpoint: Upload a single image file immediately (prevents localStorage 5MB quota overflow)
     if (req.method === 'POST' && req.url === '/api/upload-image') {
-        let body = '';
+        const chunks = [];
         req.on('data', chunk => {
-            body += chunk.toString();
+            chunks.push(chunk);
         });
         req.on('end', () => {
             try {
+                const body = Buffer.concat(chunks).toString('utf8');
                 const payload = JSON.parse(body);
                 const val = payload && payload.image;
                 const match = typeof val === 'string' && val.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
@@ -73,12 +75,13 @@ const server = http.createServer((req, res) => {
 
     // API Endpoint: Save changes to js/auth-shared.js
     if (req.method === 'POST' && req.url === '/api/save') {
-        let body = '';
+        const chunks = [];
         req.on('data', chunk => {
-            body += chunk.toString();
+            chunks.push(chunk);
         });
         req.on('end', () => {
             try {
+                const body = Buffer.concat(chunks).toString('utf8');
                 const data = JSON.parse(body);
 
                 // Base64 görselleri otomatik olarak gerçek görsel dosyasına (.jpg) dönüştür (aynı görseli tek dosya olarak kaydeder)
@@ -191,18 +194,44 @@ ${functionsSection}`;
                 }
                 console.log(`[Sunucu] js/auth-shared.js başarıyla güncellendi. Yeni Sürüm: ${dbVersion}`);
 
-                // Git add, commit ve push işlemlerini çalıştır (kaydedilen yeni görsel dosyaları dahil)
+                // Git add, commit ve push işlemlerini sırayla ve güvenli şekilde çalıştır
                 const { exec } = require('child_process');
+                const execCmd = (cmd) => new Promise((resolve, reject) => {
+                    exec(cmd, { cwd: __dirname, maxBuffer: 50 * 1024 * 1024 }, (err, stdout, stderr) => {
+                        if (err) {
+                            err.stdout = stdout;
+                            err.stderr = stderr;
+                            reject(err);
+                        } else {
+                            resolve({ stdout, stderr });
+                        }
+                    });
+                });
+
                 const filesToAdd = ['js/auth-shared.js', 'data/database.php', ...referencedImageFiles].map(f => `"${f}"`).join(' ');
-                exec(`git add ${filesToAdd} && git commit -m "Yonetim panelinden otomatik veritabani guncellemesi" && git pull --rebase origin main && git push origin main`, (gitErr, stdout, stderr) => {
-                    if (gitErr) {
-                        console.error('[Sunucu] Git push uyarısı:', gitErr.message);
-                        res.writeHead(200, { 'Content-Type': 'application/json' });
-                        res.end(JSON.stringify({ success: true, version: dbVersion, savedData: data, gitPush: false, gitError: gitErr.message }));
-                    } else {
+
+                global.__gitPushQueue = (global.__gitPushQueue || Promise.resolve()).then(async () => {
+                    try {
+                        await execCmd(`git add ${filesToAdd}`);
+                        let hasStagedChanges = false;
+                        try {
+                            await execCmd('git diff --cached --quiet');
+                        } catch (_) {
+                            hasStagedChanges = true;
+                        }
+                        if (hasStagedChanges) {
+                            await execCmd('git commit -m "Yonetim panelinden otomatik veritabani guncellemesi"');
+                        }
+                        await execCmd('git pull --rebase --autostash origin main');
+                        await execCmd('git push origin main');
                         console.log('[Sunucu] Git push başarıyla tamamlandı.');
                         res.writeHead(200, { 'Content-Type': 'application/json' });
                         res.end(JSON.stringify({ success: true, version: dbVersion, savedData: data, gitPush: true }));
+                    } catch (gitErr) {
+                        const errDetail = (gitErr.stderr || gitErr.message || '').trim();
+                        console.error('[Sunucu] Git push uyarısı:', errDetail);
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ success: true, version: dbVersion, savedData: data, gitPush: false, gitError: errDetail }));
                     }
                 });
             } catch (err) {

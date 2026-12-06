@@ -522,10 +522,14 @@ function initializeDatabase() {
         safeSetStorage("dernek_initialized_cloud", "true");
         safeSetStorage("dernek_db_version", DB_VERSION);
     } else if (storedVersion !== DB_VERSION && !isDirty) {
-        // Yeni sürüm deploy edildiğinde güncel varsayılan verileri yükle ama yerel özel haberleri de koru
+        // Yeni sürüm deploy edildiğinde güncel varsayılan verileri yükle ama yerel özel veya güncellenmiş haberleri de koru
         const localAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
+        const updatedLocalMap = new Map(
+            localAnns.filter(a => a && a.updatedViaAdmin && a.id).map(a => [a.id, a])
+        );
+        const baseAnns = DEFAULT_ANNOUNCEMENTS.map(d => updatedLocalMap.get(d.id) || d);
         const customLocalAnns = localAnns.filter(a => a && !DEFAULT_ANNOUNCEMENTS.some(d => d.id === a.id));
-        safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults([...DEFAULT_ANNOUNCEMENTS, ...customLocalAnns])));
+        safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults([...baseAnns, ...customLocalAnns])));
 
         const localSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
         const customLocalSlides = localSlides.filter(s => s && !DEFAULT_SLIDES.some(d => d.id === s.id));
@@ -563,11 +567,18 @@ async function syncDataFromServer() {
             return;
         }
 
-        // 1. Try local Node.js or PHP API first if running on HTTP server
+        // 1. Try local Node.js or PHP API first
+        const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
+        const nodeStatusCandidates = [];
         if (window.location.protocol.startsWith('http')) {
-            const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
+            nodeStatusCandidates.push((isSubdir ? "../" : "") + "api/status");
+        }
+        if (window.location.host !== "localhost:3000" && window.location.host !== "127.0.0.1:3000") {
+            nodeStatusCandidates.push("http://localhost:3000/api/status");
+        }
+        for (const statusUrl of nodeStatusCandidates) {
             try {
-                const statusRes = await fetch((isSubdir ? "../" : "") + "api/status");
+                const statusRes = await fetch(statusUrl);
                 if (statusRes.ok && (statusRes.headers.get("content-type") || "").includes("application/json")) {
                     const statusJson = await statusRes.json();
                     if (statusJson && statusJson.success) {
@@ -576,7 +587,9 @@ async function syncDataFromServer() {
                     }
                 }
             } catch (_) {}
+        }
 
+        if (window.location.protocol.startsWith('http')) {
             const localApiUrl = (isSubdir ? "../" : "") + "api.php?action=get_data";
             try {
                 const res = await fetch(localApiUrl);
@@ -655,11 +668,19 @@ async function uploadDataToCloud() {
         admin_password: localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD
     };
     try {
+        const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
+        const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
+
+        // 1. Try Node.js server API first (hem localhost:3000 üzerinden hem de canlı site / file:// açıkken arkada çalışan localhost:3000 üzerinden)
+        const nodeSaveCandidates = [];
         if (window.location.protocol.startsWith('http')) {
-            const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
-            
-            // 1. Try Node.js server API first
-            const nodeApiUrl = (isSubdir ? "../" : "") + "api/save";
+            nodeSaveCandidates.push((isSubdir ? "../" : "") + "api/save");
+        }
+        if (!isLocalNodeOrigin) {
+            nodeSaveCandidates.push("http://localhost:3000/api/save");
+        }
+
+        for (const nodeApiUrl of nodeSaveCandidates) {
             try {
                 const res = await fetch(nodeApiUrl, {
                     method: 'POST',
@@ -670,20 +691,20 @@ async function uploadDataToCloud() {
                 if (res.ok && ct.includes("application/json")) {
                     const resData = await res.json();
                     if (resData && resData.success) {
-                        if (resData.savedData) {
+                        if (resData.savedData && isLocalNodeOrigin) {
                             saveLocalData(resData.savedData);
                         }
                         if (resData.version) {
                             safeSetStorage("dernek_db_version", String(resData.version));
                         }
                         console.log("Tüm değişiklikler yerel Node.js sunucusuna ve js/auth-shared.js dosyasına kaydedildi.");
-                        return true;
+                        return { ok: true, mode: "git", gitPush: !!resData.gitPush, gitError: resData.gitError || "" };
                     }
                 }
-            } catch (nodeErr) {
-                console.log("Yerel Node.js API aktif değil veya erişilemedi, PHP denenecek.");
-            }
+            } catch (_) {}
+        }
 
+        if (window.location.protocol.startsWith('http')) {
             // 2. Try local PHP api.php
             const localApiUrl = (isSubdir ? "../" : "") + "api.php?action=save_admin";
             try {
@@ -700,7 +721,7 @@ async function uploadDataToCloud() {
                             saveLocalData(resData.savedData);
                         }
                         console.log("Tüm değişiklikler yerel PHP veritabanına kaydedildi.");
-                        return true;
+                        return { ok: true, mode: "php" };
                     }
                 }
             } catch (localErr) {

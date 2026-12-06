@@ -406,18 +406,43 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                // Slider'da karşılığı varsa onu da güncelle
+                // Slider'da karşılığı varsa güncelle, daha önce silinmiş/düşmüşse yeniden slider'a ekle
+                const slugId = editId.replace(/^ann-/, "");
+                const candidateSlideIds = new Set(["slide-" + editId, "slide-" + slugId]);
+                const deletedSlideIds = JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]");
+                const cleanedDeletedSlides = deletedSlideIds.filter(sid => !candidateSlideIds.has(sid));
+                if (cleanedDeletedSlides.length !== deletedSlideIds.length) {
+                    try {
+                        localStorage.setItem("deleted_slide_ids", JSON.stringify(cleanedDeletedSlides));
+                    } catch (_) {}
+                }
+
                 const allSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
-                const slideIdx = allSlides.findIndex(s => s.id === "slide-" + editId || (s.link && s.link.includes(editId)) || (announcements[idx].link && s.link === announcements[idx].link));
+                const slideIdx = allSlides.findIndex(s =>
+                    s.id === "slide-" + editId ||
+                    s.id === "slide-" + slugId ||
+                    (s.link && s.link.includes(editId)) ||
+                    (announcements[idx].link && s.link === announcements[idx].link)
+                );
                 if (slideIdx !== -1) {
                     allSlides[slideIdx].title = title;
                     allSlides[slideIdx].category = category;
                     allSlides[slideIdx].content = content;
                     if (image) allSlides[slideIdx].image = image;
-                    try {
-                        localStorage.setItem("slider_items", JSON.stringify(allSlides));
-                    } catch (_) {}
+                } else {
+                    allSlides.unshift({
+                        id: "slide-" + slugId,
+                        title: title,
+                        category: category,
+                        link: announcements[idx].link || `haber-detay.html?id=${editId}`,
+                        image: image || announcements[idx].image || "cover-kamp-istisare-toplantisi.webp",
+                        content: content,
+                        date: announcements[idx].date || new Date().toISOString().split('T')[0]
+                    });
                 }
+                try {
+                    localStorage.setItem("slider_items", JSON.stringify(allSlides));
+                } catch (_) {}
 
                 if (typeof syncWithLocalServer === 'function') {
                     await syncWithLocalServer(true);
@@ -1470,16 +1495,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Try fetching from local Node.js API or local PHP API first if running on HTTP server
+            // A. Önce yerel Node.js (GitHub otomatik push) sunucusunu kontrol et (hem localhost:3000 hem de canlı site açıkken arkada çalışan localhost:3000)
+            const nodeStatusCandidates = [];
             if (window.location.protocol.startsWith('http')) {
-                // A. Try Node.js local development server status first
+                nodeStatusCandidates.push("../api/status");
+            }
+            if (window.location.host !== "localhost:3000" && window.location.host !== "127.0.0.1:3000") {
+                nodeStatusCandidates.push("http://localhost:3000/api/status");
+            }
+            for (const nodeStatusUrl of nodeStatusCandidates) {
                 try {
-                    const nodeStatusUrl = "../api/status";
                     const response = await fetch(nodeStatusUrl);
                     if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
                         const statusData = await response.json();
                         if (statusData.success) {
-                            connectedMode = "Yerel Geliştirme Sunucusu (Node.js/Git)";
+                            connectedMode = "Otomatik GitHub Push Sunucusu (Node.js/Git)";
                             data = {
                                 members: JSON.parse(localStorage.getItem("members") || "[]"),
                                 announcements: JSON.parse(localStorage.getItem("announcements") || "[]"),
@@ -1490,24 +1520,23 @@ document.addEventListener("DOMContentLoaded", () => {
                                 projects: JSON.parse(localStorage.getItem("projects") || "[]"),
                                 admin_password: localStorage.getItem("admin_password") || "admin123"
                             };
+                            break;
                         }
                     }
-                } catch (nodeErr) {
-                    console.log("Yerel Node.js API check failed.");
-                }
+                } catch (_) {}
+            }
 
-                // B. Try local PHP API check if not matched by Node.js
-                if (!data) {
-                    try {
-                        const localApiUrl = "../api.php?action=get_data";
-                        const response = await fetch(localApiUrl);
-                        if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
-                            data = await response.json();
-                            connectedMode = "Yerel Sunucu (PHP/data)";
-                        }
-                    } catch (localErr) {
-                        console.log("Yerel PHP API check failed, falling back to Cloud DB check.");
+            // B. Try local PHP API check if not matched by Node.js
+            if (!data && window.location.protocol.startsWith('http')) {
+                try {
+                    const localApiUrl = "../api.php?action=get_data";
+                    const response = await fetch(localApiUrl);
+                    if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
+                        data = await response.json();
+                        connectedMode = "Yerel Sunucu (PHP/data)";
                     }
+                } catch (localErr) {
+                    console.log("Yerel PHP API check failed, falling back to Cloud DB check.");
                 }
             }
 
@@ -1549,16 +1578,37 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             isServerConnected = true;
-            
-            banner.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
-            banner.style.borderColor = "rgba(16, 185, 129, 0.25)";
-            banner.style.color = "#065f46";
-            
-            icon.className = "fa-solid fa-circle-check";
-            icon.style.color = "#10b981";
-            icon.classList.remove("fa-spin", "fa-circle-notch");
-            
-            text.innerHTML = `<strong>Sunucu Aktif (${connectedMode})</strong> - Yapılan tüm değişiklikler ortak veritabanına kaydedilecektir.`;
+
+            const isGitMode = connectedMode.includes("Node.js/Git");
+            if (isGitMode) {
+                banner.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
+                banner.style.borderColor = "rgba(16, 185, 129, 0.25)";
+                banner.style.color = "#065f46";
+                icon.className = "fa-solid fa-circle-check";
+                icon.style.color = "#10b981";
+                icon.classList.remove("fa-spin", "fa-circle-notch");
+                text.innerHTML = `<strong>${connectedMode} Aktif</strong> - Yaptığınız değişiklikler otomatik olarak GitHub'a push edilecektir.`;
+
+                // Tarayıcıda daha önce canlı siteden girilmiş ama henüz js/auth-shared.js'e yazılmamış haber varsa otomatik GitHub'a push et!
+                const localAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
+                const hasUnpushedLocalNews = typeof DEFAULT_ANNOUNCEMENTS !== "undefined" && localAnns.some(a =>
+                    a && (!DEFAULT_ANNOUNCEMENTS.some(d => d.id === a.id) || (a.updatedViaAdmin && (() => {
+                        const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === a.id);
+                        return !def || def.title !== a.title || def.content !== a.content || def.image !== a.image;
+                    })()))
+                );
+                if (hasUnpushedLocalNews) {
+                    await syncWithLocalServer(true);
+                }
+            } else {
+                banner.style.backgroundColor = "rgba(245, 158, 11, 0.10)";
+                banner.style.borderColor = "rgba(245, 158, 11, 0.35)";
+                banner.style.color = "#92400e";
+                icon.className = "fa-solid fa-triangle-exclamation";
+                icon.style.color = "#f59e0b";
+                icon.classList.remove("fa-spin", "fa-circle-notch");
+                text.innerHTML = `<strong>Yerel GitHub Sunucusu Kapalı (${connectedMode})</strong> - GitHub'a otomatik push için bilgisayarınızda <code>Yonetim-Panelini-Ac.bat</code> dosyasını çalıştırıp sağdaki kaydet butonuna tıklayın.`;
+            }
             
             if (syncBtn) {
                 syncBtn.style.display = "inline-flex";
@@ -1566,15 +1616,15 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (err) {
             isServerConnected = true;
             
-            banner.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
-            banner.style.borderColor = "rgba(16, 185, 129, 0.25)";
-            banner.style.color = "#065f46";
+            banner.style.backgroundColor = "rgba(245, 158, 11, 0.10)";
+            banner.style.borderColor = "rgba(245, 158, 11, 0.35)";
+            banner.style.color = "#92400e";
             
-            icon.className = "fa-solid fa-circle-check";
-            icon.style.color = "#10b981";
+            icon.className = "fa-solid fa-triangle-exclamation";
+            icon.style.color = "#f59e0b";
             icon.classList.remove("fa-spin", "fa-circle-notch");
             
-            text.innerHTML = `<strong>Sunucu Aktif (Yerel Depolama Modu)</strong> - Değişiklikler tarayıcınızda ve yerel bellekte güvenli şekilde saklanmaktadır.`;
+            text.innerHTML = `<strong>Yerel GitHub Sunucusu Kapalı (Tarayıcı Depolama Modu)</strong> - Değişiklikler tarayıcınızda saklandı. GitHub'a göndermek için bilgisayarınızda <code>Yonetim-Panelini-Ac.bat</code> açıkken sağdaki kaydet butonuna tıklayın.`;
             
             if (syncBtn) {
                 syncBtn.style.display = "inline-flex";
@@ -1585,19 +1635,45 @@ document.addEventListener("DOMContentLoaded", () => {
     const syncWithLocalServer = async (quiet = false) => {
         try {
             localStorage.setItem("db_dirty", "true"); // Mark as dirty since we have new local modifications
-            const success = await uploadDataToCloud();
-            if (success) {
-                localStorage.removeItem("db_dirty"); // Clear dirty flag on successful server save
-                console.log(`[Senkronizasyon] Veriler başarıyla buluta kaydedildi.`);
-                
+            const result = await uploadDataToCloud();
+            if (result) {
                 const statusSpan = document.getElementById("serverStatusText");
-                if (statusSpan) {
-                    const timeStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                    statusSpan.innerHTML = `<strong>Sunucu Aktif</strong> - Yapılan değişiklikler ortak bulut veritabanına kaydedildi (${timeStr}).`;
-                }
+                const banner = document.getElementById("serverStatusBanner");
+                const icon = document.getElementById("serverStatusIcon");
+                const timeStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-                if (!quiet) {
-                    alert("Tüm değişiklikler ortak bulut veritabanına başarıyla kaydedildi!");
+                if (typeof result === "object" && result.mode === "git") {
+                    localStorage.removeItem("db_dirty");
+                    if (result.gitPush) {
+                        if (banner && icon) {
+                            banner.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
+                            banner.style.borderColor = "rgba(16, 185, 129, 0.25)";
+                            banner.style.color = "#065f46";
+                            icon.className = "fa-solid fa-circle-check";
+                            icon.style.color = "#10b981";
+                        }
+                        if (statusSpan) {
+                            statusSpan.innerHTML = `<strong>GitHub'a Push Edildi!</strong> - Değişiklikler dosyalara yazıldı ve GitHub'a gönderildi (${timeStr}).`;
+                        }
+                        if (!quiet) {
+                            alert("Tüm değişiklikler dosyalara kaydedildi ve GitHub'a başarıyla push edildi!");
+                        }
+                    } else {
+                        if (statusSpan) {
+                            statusSpan.innerHTML = `<strong>Dosyalara Kaydedildi (Git Push Uyarısı)</strong> - Yerel dosyalar güncellendi ancak Git push yapılamadı (${timeStr}): ${result.gitError || ''}`;
+                        }
+                        if (!quiet) {
+                            alert("Değişiklikler yerel dosyalara kaydedildi ancak GitHub push sırasında hata oluştu:\n" + (result.gitError || ""));
+                        }
+                    }
+                } else {
+                    localStorage.removeItem("db_dirty");
+                    if (statusSpan) {
+                        statusSpan.innerHTML = `<strong>Tarayıcıya Kaydedildi (${timeStr})</strong> - GitHub'a push edilmesi için bilgisayarınızda <code>Yonetim-Panelini-Ac.bat</code> açıkken kaydedin.`;
+                    }
+                    if (!quiet) {
+                        alert("Değişiklikler tarayıcı/bulut hafızasına kaydedildi.\n\nGitHub'a kalıcı olarak push edilmesi için lütfen bilgisayarınızda Yonetim-Panelini-Ac.bat açıkken bu butona tekrar tıklayın.");
+                    }
                 }
             } else {
                 throw new Error("Buluta kaydetme başarısız oldu.");
@@ -1605,7 +1681,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (err) {
             console.error('[Senkronizasyon] Bulut veritabanı hatası:', err);
             if (!quiet) {
-                alert("Bulut veritabanına bağlanırken hata oluştu. Değişiklikler yerel tarayıcınızda güvendedir.");
+                alert("Sunucuya bağlanırken hata oluştu. Değişiklikler yerel tarayıcınızda güvendedir; Yonetim-Panelini-Ac.bat çalıştırarak GitHub'a gönderebilirsiniz.");
             }
         }
     };
