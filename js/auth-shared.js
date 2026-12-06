@@ -389,6 +389,7 @@ const DEFAULT_INSTAGRAM_POSTS = [
 ];
 
 // === VERITABANI FONKSIYONLARI BASLANGICI ===
+const ADMIN_PW_RESET_VERSION = "reset-20261206-1";
 const REMOVED_TEST_IDS = new Set([
     "ann-engelliler-gunu-deneme",
     "ann-deneme-haber-4-aralik",
@@ -507,6 +508,10 @@ function mergeSlidesWithDefaults(incomingSlides) {
 
 // LocalStorage başlatma fonksiyonu
 function initializeDatabase() {
+    if (localStorage.getItem("admin_pw_reset_ver") !== ADMIN_PW_RESET_VERSION) {
+        safeSetStorage("admin_password", DEFAULT_ADMIN_PASSWORD);
+        safeSetStorage("admin_pw_reset_ver", ADMIN_PW_RESET_VERSION);
+    }
     const storedVersion = localStorage.getItem("dernek_db_version");
     const isDirty = localStorage.getItem("db_dirty") === "true";
 
@@ -643,7 +648,9 @@ function saveLocalData(data) {
     if (data.slider_items) safeSetStorage("slider_items", JSON.stringify(mergeSlidesWithDefaults(data.slider_items)));
     if (data.instagram_posts) safeSetStorage("instagram_posts", JSON.stringify(data.instagram_posts));
     if (data.projects) safeSetStorage("projects", JSON.stringify(data.projects));
-    if (data.admin_password) safeSetStorage("admin_password", data.admin_password);
+    if (data.admin_password && data.admin_pw_reset_ver === ADMIN_PW_RESET_VERSION) {
+        safeSetStorage("admin_password", data.admin_password);
+    }
 }
 
 function triggerContentUpdate() {
@@ -665,7 +672,8 @@ async function uploadDataToCloud() {
         projects: JSON.parse(localStorage.getItem("projects") || JSON.stringify(DEFAULT_PROJECTS)),
         deleted_announcement_ids: JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]"),
         deleted_slide_ids: JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]"),
-        admin_password: localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD
+        admin_password: localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD,
+        admin_pw_reset_ver: ADMIN_PW_RESET_VERSION
     };
     try {
         const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
