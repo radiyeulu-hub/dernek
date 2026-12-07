@@ -528,7 +528,13 @@
                 localStorage.setItem("members", JSON.stringify(members));
 
                 // Save to cloud DB
-                if (typeof uploadDataToCloud === 'function') {
+                if (typeof registerMemberOnServer === 'function') {
+                    try {
+                        await registerMemberOnServer(newMember);
+                    } catch(err) {
+                        console.error("Cloud member registration sync failed:", err);
+                    }
+                } else if (typeof uploadDataToCloud === 'function') {
                     try {
                         await uploadDataToCloud();
                     } catch(err) {

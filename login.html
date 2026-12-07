@@ -94,13 +94,26 @@
         .form-control {
             width: 100%;
             padding: 14px 16px 14px 48px;
-            font-size: 0.95rem;
+            font-size: 16px;
             border: 1px solid var(--border-color);
             border-radius: 12px;
             background-color: var(--white);
             color: var(--text-main);
             outline: none;
             transition: var(--transition);
+        }
+
+        @media (max-width: 576px) {
+            .login-section {
+                padding: 110px 16px 48px;
+            }
+            .login-card {
+                padding: 32px 20px;
+                border-radius: 20px;
+            }
+            .login-header h2 {
+                font-size: 1.65rem;
+            }
         }
 
         .dark-mode .form-control {
@@ -261,7 +274,7 @@
                 <div class="form-group">
                     <label for="email">E-Posta Adresi</label>
                     <div class="input-wrapper">
-                        <input type="email" id="email" class="form-control" placeholder="eposta@dernek.org.tr" required>
+                        <input type="email" id="email" class="form-control" placeholder="eposta@dernek.org.tr" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" inputmode="email" required>
                         <i class="fa-solid fa-envelope"></i>
                     </div>
                 </div>
@@ -269,7 +282,7 @@
                 <div class="form-group">
                     <label for="password">Şifre</label>
                     <div class="input-wrapper">
-                        <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                        <input type="password" id="password" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
                         <i class="fa-solid fa-lock"></i>
                     </div>
                 </div>
@@ -292,22 +305,48 @@
     <script>
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const email = document.getElementById('email').value.trim();
+            const email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
             const alertBox = document.getElementById('loginAlert');
+            const submitBtn = this.querySelector('button[type="submit"]');
             
             alertBox.style.display = 'none';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Giriş Yapılıyor...';
+            }
             
-            const result = await login(email, password);
-            if (result.success) {
-                if (result.role === 'admin') {
-                    window.location.href = 'admin/dashboard.html';
+            try {
+                const result = await login(email, password);
+                if (result.success) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const redirectTarget = urlParams.get('redirect');
+                    const isSafeRelative = redirectTarget &&
+                        !redirectTarget.startsWith('http://') &&
+                        !redirectTarget.startsWith('https://') &&
+                        !redirectTarget.startsWith('//') &&
+                        !redirectTarget.toLowerCase().startsWith('javascript:');
+
+                    if (isSafeRelative) {
+                        window.location.href = redirectTarget;
+                    } else if (result.role === 'admin') {
+                        window.location.href = 'admin/dashboard.html';
+                    } else {
+                        window.location.href = 'member/dashboard.html';
+                    }
+                    return;
                 } else {
-                    window.location.href = 'member/dashboard.html';
+                    alertBox.textContent = result.message;
+                    alertBox.style.display = 'block';
                 }
-            } else {
-                alertBox.textContent = result.message;
+            } catch (err) {
+                alertBox.textContent = 'Giriş sırasında bir hata oluştu. Lütfen tekrar deneyin.';
                 alertBox.style.display = 'block';
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Giriş Yap <i class="fa-solid fa-arrow-right-to-bracket" style="margin-left: 8px;"></i>';
             }
         });
     </script>

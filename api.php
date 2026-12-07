@@ -141,9 +141,10 @@ switch ($action) {
         
         $db = read_db();
         
-        // E-posta kontrolü
+        // E-posta kontrolü (büyük/küçük harf duyarsız)
+        $inputEmailLower = mb_strtolower(trim($input['email']), 'UTF-8');
         foreach ($db['members'] as $m) {
-            if ($m['email'] === $input['email']) {
+            if (isset($m['email']) && mb_strtolower(trim($m['email']), 'UTF-8') === $inputEmailLower) {
                 echo json_encode(["success" => false, "message" => "Bu e-posta adresi ile zaten bir başvuru yapılmış."]);
                 exit;
             }
@@ -180,17 +181,18 @@ switch ($action) {
         $db = read_db();
         
         // Admin Girişi
+        $emailLower = mb_strtolower($email, 'UTF-8');
         $admin_pass = isset($db['admin_password']) ? $db['admin_password'] : 'admin123';
-        if ($email === "admin@dernek.org.tr" && $password === $admin_pass) {
+        if ($emailLower === "admin@dernek.org.tr" && $password === $admin_pass) {
             $session = ["email" => "admin@dernek.org.tr", "role" => "admin", "fullName" => "Sistem Yöneticisi"];
             echo json_encode(["success" => true, "role" => "admin", "user" => $session]);
             exit;
         }
         
-        // Üye Girişi
+        // Üye Girişi (büyük/küçük harf duyarsız e-posta kontrolü)
         $found = false;
         foreach ($db['members'] as $m) {
-            if ($m['email'] === $email && $m['password'] === $password) {
+            if (isset($m['email']) && mb_strtolower(trim($m['email']), 'UTF-8') === $emailLower && $m['password'] === $password) {
                 if ($m['status'] !== 'approved') {
                     echo json_encode(["success" => false, "message" => "Üyelik başvurunuz henüz onaylanmamıştır veya reddedilmiştir."]);
                     exit;
@@ -272,6 +274,8 @@ switch ($action) {
         if (isset($input['projects'])) $db['projects'] = $input['projects'];
         if (isset($input['deleted_announcement_ids'])) $db['deleted_announcement_ids'] = $input['deleted_announcement_ids'];
         if (isset($input['deleted_slide_ids'])) $db['deleted_slide_ids'] = $input['deleted_slide_ids'];
+        if (isset($input['deleted_comment_ids'])) $db['deleted_comment_ids'] = $input['deleted_comment_ids'];
+        if (isset($input['deleted_member_emails'])) $db['deleted_member_emails'] = $input['deleted_member_emails'];
         if (isset($input['admin_password'])) $db['admin_password'] = $input['admin_password'];
         
         if (save_db($db)) {
@@ -287,14 +291,33 @@ switch ($action) {
     case 'add_comment':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
+            echo json_encode(["success" => false, "message" => "Yalnızca POST isteği kabul edilir."]);
             exit;
         }
         $input = json_decode(file_get_contents('php://input'), true);
-        if (!$input) exit;
+        if (!$input || empty($input['content'])) {
+            http_response_code(400);
+            echo json_encode(["success" => false, "message" => "Geçersiz yorum verisi."]);
+            exit;
+        }
         
         $db = read_db();
-        $db['comments'][] = $input;
-        save_db($db);
+        if (!isset($db['comments']) || !is_array($db['comments'])) {
+            $db['comments'] = [];
+        }
+        $alreadyExists = false;
+        if (!empty($input['id'])) {
+            foreach ($db['comments'] as $existingComm) {
+                if (isset($existingComm['id']) && $existingComm['id'] === $input['id']) {
+                    $alreadyExists = true;
+                    break;
+                }
+            }
+        }
+        if (!$alreadyExists) {
+            $db['comments'][] = $input;
+            save_db($db);
+        }
         echo json_encode(["success" => true]);
         break;
 

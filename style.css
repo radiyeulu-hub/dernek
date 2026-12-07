@@ -1392,6 +1392,7 @@ body.dark-mode .nav-menu .dropdown-menu a:hover {
         transition: var(--transition);
         box-shadow: var(--shadow-md);
         overflow-y: auto;
+        z-index: 1002;
     }
     
     header.scrolled .nav-menu {
@@ -4434,6 +4435,24 @@ body.dark-mode span.news-slide-category {
 }
 .instagram-scroll-container::-webkit-scrollbar-thumb:hover {
     background: var(--primary);
+}
+
+@media (max-width: 768px) {
+    input.form-control,
+    textarea.form-control,
+    select.form-control,
+    #commentText {
+        font-size: 16px !important;
+    }
+    .comments-widget-container {
+        margin-top: 32px !important;
+        padding-top: 24px !important;
+        padding-bottom: 24px;
+    }
+    .comments-widget-container .comment-submit-btn {
+        width: 100%;
+        justify-content: center;
+    }
 }
 
 .instagram-scroll-container .instagram-reel-card {

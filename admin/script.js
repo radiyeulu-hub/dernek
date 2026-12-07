@@ -63,32 +63,41 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        appTableBody.innerHTML = pendingMembers.map(m => `
+        appTableBody.innerHTML = pendingMembers.map(m => {
+            const disabilityText = (m.disabilityRatio || m.disabilityType)
+                ? `${m.disabilityRatio ? '%' + m.disabilityRatio : ''}${m.disabilityRatio && m.disabilityType ? ' - ' : ''}${m.disabilityType || ''}`
+                : '-';
+            return `
             <tr>
-                <td><strong>${m.fullName}</strong></td>
-                <td>${m.tcNo}</td>
-                <td>%${m.disabilityRatio} - ${m.disabilityType}</td>
-                <td>${m.phone}</td>
-                <td>${m.education}</td>
+                <td><strong>${m.fullName || '-'}</strong><br><small style="color: var(--text-muted);">${m.email || ''}</small></td>
+                <td>${m.tcNo || '-'}</td>
+                <td>${disabilityText}</td>
+                <td>${m.phone || '-'}</td>
+                <td>${m.education || m.city || '-'}</td>
                 <td>
                     <button class="btn btn-success btn-sm btn-approve-member" data-email="${m.email}"><i class="fa-solid fa-check"></i> Onayla</button>
                     <button class="btn btn-danger btn-sm btn-reject-member" data-email="${m.email}"><i class="fa-solid fa-times"></i> Reddet</button>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
 
         // Onaylama / Reddetme Olayları
         document.querySelectorAll(".btn-approve-member").forEach(btn => {
             btn.addEventListener("click", () => {
                 const email = btn.getAttribute("data-email");
+                const normTarget = String(email || "").trim().toLowerCase();
                 const allMembers = JSON.parse(localStorage.getItem("members") || "[]");
-                const memberIdx = allMembers.findIndex(m => m.email === email);
+                const memberIdx = allMembers.findIndex(m => m && String(m.email || "").trim().toLowerCase() === normTarget);
                 
                 if (memberIdx !== -1) {
                     allMembers[memberIdx].status = "approved";
                     localStorage.setItem("members", JSON.stringify(allMembers));
+                    const delEmails = JSON.parse(localStorage.getItem("deleted_member_emails") || "[]")
+                        .filter(e => String(e || "").trim().toLowerCase() !== normTarget);
+                    localStorage.setItem("deleted_member_emails", JSON.stringify(delEmails));
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
-                    alert("Üye başvurusu başarıyla onaylandı. Üye kendi belirlediği şifre ile sisteme giriş yapabilir.");
+                    alert("Üye başvurusu başarıyla onaylandı. Üye kendi belirlediği şifre ile telefondan ve bilgisayardan sisteme giriş yapabilir.");
                     renderAll();
                 }
             });
@@ -97,10 +106,16 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll(".btn-reject-member").forEach(btn => {
             btn.addEventListener("click", () => {
                 const email = btn.getAttribute("data-email");
+                const normTarget = String(email || "").trim().toLowerCase();
                 if (confirm("Bu başvuruyu reddetmek istediğinizden emin misiniz?")) {
                     const allMembers = JSON.parse(localStorage.getItem("members") || "[]");
-                    const updatedMembers = allMembers.filter(m => m.email !== email);
+                    const updatedMembers = allMembers.filter(m => m && String(m.email || "").trim().toLowerCase() !== normTarget);
                     localStorage.setItem("members", JSON.stringify(updatedMembers));
+                    const delEmails = JSON.parse(localStorage.getItem("deleted_member_emails") || "[]");
+                    if (!delEmails.includes(normTarget)) {
+                        delEmails.push(normTarget);
+                        localStorage.setItem("deleted_member_emails", JSON.stringify(delEmails));
+                    }
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     renderAll();
                 }
@@ -124,10 +139,10 @@ document.addEventListener("DOMContentLoaded", () => {
         membersTableBody.innerHTML = approvedMembers.map(m => `
             <tr>
                 <td><code style="background-color: var(--bg-color); padding: 2px 6px; border-radius: 4px; font-size: 0.82rem;">${m.memberNo || 'Atanmadı'}</code></td>
-                <td><strong>${m.fullName}</strong></td>
-                <td>${m.tcNo}</td>
-                <td>${m.email}</td>
-                <td>${m.phone}</td>
+                <td><strong>${m.fullName || '-'}</strong></td>
+                <td>${m.tcNo || '-'}</td>
+                <td>${m.email || '-'}</td>
+                <td>${m.phone || '-'}</td>
                 <td>${m.city || '-'}</td>
                 <td>
                     <button class="btn btn-danger btn-sm btn-delete-member" data-email="${m.email}"><i class="fa-solid fa-user-minus"></i> Üyeliği Sil</button>
@@ -139,10 +154,16 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll(".btn-delete-member").forEach(btn => {
             btn.addEventListener("click", () => {
                 const email = btn.getAttribute("data-email");
+                const normTarget = String(email || "").trim().toLowerCase();
                 if (confirm("Bu üyeyi ve üyeliğini silmek istediğinizden emin misiniz?")) {
                     const allMembers = JSON.parse(localStorage.getItem("members") || "[]");
-                    const updatedMembers = allMembers.filter(m => m.email !== email);
+                    const updatedMembers = allMembers.filter(m => m && String(m.email || "").trim().toLowerCase() !== normTarget);
                     localStorage.setItem("members", JSON.stringify(updatedMembers));
+                    const delEmails = JSON.parse(localStorage.getItem("deleted_member_emails") || "[]");
+                    if (!delEmails.includes(normTarget)) {
+                        delEmails.push(normTarget);
+                        localStorage.setItem("deleted_member_emails", JSON.stringify(delEmails));
+                    }
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     renderAll();
                 }
@@ -190,17 +211,23 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const announcements = JSON.parse(localStorage.getItem("announcements") || "[]");
+        const sortedComments = [...filteredComments].reverse();
 
-        commentTableBody.innerHTML = filteredComments.map(c => {
-            const targetAnn = announcements.find(a => a.id === c.targetId);
+        commentTableBody.innerHTML = sortedComments.map(c => {
+            const targetAnn = announcements.find(a =>
+                a && (
+                    a.id === c.targetId ||
+                    (a.link && a.link.replace(/\.html$/i, '') === c.targetId)
+                )
+            );
             let targetTitle = "";
             let targetUrl = "";
 
             if (targetAnn) {
                 targetTitle = targetAnn.title;
-                targetUrl = `../haber-detay.html?id=${c.targetId}`;
+                targetUrl = targetAnn.link ? `../${targetAnn.link}` : `../haber-detay.html?id=${targetAnn.id}`;
             } else {
-                targetTitle = c.targetId
+                targetTitle = String(c.targetId || '')
                     .replace('blog-', 'Blog: ')
                     .replace('haber-', 'Haber: ')
                     .replace('proje-', 'Proje: ')
@@ -270,6 +297,11 @@ document.addEventListener("DOMContentLoaded", () => {
                     const allComments = JSON.parse(localStorage.getItem("comments") || "[]");
                     const updatedComments = allComments.filter(c => c.id !== id);
                     localStorage.setItem("comments", JSON.stringify(updatedComments));
+                    const deletedCommIds = JSON.parse(localStorage.getItem("deleted_comment_ids") || "[]");
+                    if (!deletedCommIds.includes(id)) {
+                        deletedCommIds.push(id);
+                        localStorage.setItem("deleted_comment_ids", JSON.stringify(deletedCommIds));
+                    }
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     renderAll();
                 }
@@ -1495,21 +1527,35 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // A. Önce yerel Node.js (GitHub otomatik push) sunucusunu kontrol et (hem localhost:3000 hem de canlı site açıkken arkada çalışan localhost:3000)
+            // A. Önce yerel Node.js (GitHub otomatik push) sunucusunu kontrol et (yalnızca masaüstünde)
             const nodeStatusCandidates = [];
-            if (window.location.protocol.startsWith('http')) {
+            if ((window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000") && window.location.protocol.startsWith('http')) {
                 nodeStatusCandidates.push("../api/status");
-            }
-            if (window.location.host !== "localhost:3000" && window.location.host !== "127.0.0.1:3000") {
+            } else if ((typeof isMobileClient !== "function" || !isMobileClient()) && window.location.protocol === "http:") {
                 nodeStatusCandidates.push("http://localhost:3000/api/status");
             }
             for (const nodeStatusUrl of nodeStatusCandidates) {
                 try {
-                    const response = await fetch(nodeStatusUrl);
+                    const response = typeof fetchWithTimeout === "function"
+                        ? await fetchWithTimeout(nodeStatusUrl, { cache: "no-store" }, 900)
+                        : await fetch(nodeStatusUrl);
                     if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
                         const statusData = await response.json();
                         if (statusData.success) {
                             connectedMode = "Otomatik GitHub Push Sunucusu (Node.js/Git)";
+                            // Canlı siteden (telefondan) bulut veritabanına gönderilen yeni üye başvurusu ve yorumları da çekip birleştir
+                            if (typeof fetchCloudDbJson === "function") {
+                                const cloudRes = await fetchCloudDbJson();
+                                if (cloudRes && cloudRes.data && typeof saveLocalData === "function") {
+                                    saveLocalData({
+                                        members: cloudRes.data.members,
+                                        comments: cloudRes.data.comments,
+                                        suggestions: cloudRes.data.suggestions,
+                                        deleted_comment_ids: cloudRes.data.deleted_comment_ids,
+                                        deleted_member_emails: cloudRes.data.deleted_member_emails
+                                    }, true);
+                                }
+                            }
                             data = {
                                 members: JSON.parse(localStorage.getItem("members") || "[]"),
                                 announcements: JSON.parse(localStorage.getItem("announcements") || "[]"),
@@ -1530,7 +1576,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!data && window.location.protocol.startsWith('http')) {
                 try {
                     const localApiUrl = "../api.php?action=get_data";
-                    const response = await fetch(localApiUrl);
+                    const response = await fetch(localApiUrl, { cache: "no-store" });
                     if (response.ok && (response.headers.get("content-type") || "").includes("application/json")) {
                         data = await response.json();
                         connectedMode = "Yerel Sunucu (PHP/data)";
@@ -1543,7 +1589,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Fallback to Cloud DB if local fetch failed or not running on http
             if (!data) {
                 const url = typeof getActiveCloudDbUrl === 'function' ? getActiveCloudDbUrl() : (typeof CLOUD_DB_URL !== 'undefined' ? CLOUD_DB_URL : "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb");
-                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const response = await fetch(url, { cache: "no-store", headers: { 'Accept': 'application/json' } });
                 if (!response.ok) {
                     throw new Error("HTTP error " + response.status);
                 }
@@ -1552,20 +1598,24 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (data) {
-                if (data.members) localStorage.setItem("members", JSON.stringify(data.members));
-                if (data.announcements) {
-                    const mergedAnns = typeof mergeAnnouncementsWithDefaults === 'function' ? mergeAnnouncementsWithDefaults(data.announcements) : data.announcements;
-                    localStorage.setItem("announcements", JSON.stringify(mergedAnns));
+                if (typeof saveLocalData === "function") {
+                    saveLocalData(data, true);
+                } else {
+                    if (data.members) localStorage.setItem("members", JSON.stringify(data.members));
+                    if (data.announcements) {
+                        const mergedAnns = typeof mergeAnnouncementsWithDefaults === 'function' ? mergeAnnouncementsWithDefaults(data.announcements) : data.announcements;
+                        localStorage.setItem("announcements", JSON.stringify(mergedAnns));
+                    }
+                    if (data.comments) localStorage.setItem("comments", JSON.stringify(data.comments));
+                    if (data.suggestions) localStorage.setItem("suggestions", JSON.stringify(data.suggestions));
+                    if (data.slider_items) {
+                        const mergedSlides = typeof mergeSlidesWithDefaults === 'function' ? mergeSlidesWithDefaults(data.slider_items) : data.slider_items;
+                        localStorage.setItem("slider_items", JSON.stringify(mergedSlides));
+                    }
+                    if (data.instagram_posts) localStorage.setItem("instagram_posts", JSON.stringify(data.instagram_posts));
+                    if (data.projects) localStorage.setItem("projects", JSON.stringify(data.projects));
+                    if (data.admin_password) localStorage.setItem("admin_password", data.admin_password);
                 }
-                if (data.comments) localStorage.setItem("comments", JSON.stringify(data.comments));
-                if (data.suggestions) localStorage.setItem("suggestions", JSON.stringify(data.suggestions));
-                if (data.slider_items) {
-                    const mergedSlides = typeof mergeSlidesWithDefaults === 'function' ? mergeSlidesWithDefaults(data.slider_items) : data.slider_items;
-                    localStorage.setItem("slider_items", JSON.stringify(mergedSlides));
-                }
-                if (data.instagram_posts) localStorage.setItem("instagram_posts", JSON.stringify(data.instagram_posts));
-                if (data.projects) localStorage.setItem("projects", JSON.stringify(data.projects));
-                if (data.admin_password) localStorage.setItem("admin_password", data.admin_password);
                 
                 updateStats();
                 renderApplications();
@@ -1589,7 +1639,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 icon.classList.remove("fa-spin", "fa-circle-notch");
                 text.innerHTML = `<strong>${connectedMode} Aktif</strong> - Yaptığınız değişiklikler otomatik olarak GitHub'a push edilecektir.`;
 
-                // Tarayıcıda daha önce canlı siteden girilmiş ama henüz js/auth-shared.js'e yazılmamış haber varsa otomatik GitHub'a push et!
+                // Tarayıcıda veya bulutta daha önce canlı siteden girilmiş ama henüz js/auth-shared.js'e yazılmamış haber, üye veya yorum varsa otomatik GitHub'a push et!
                 const localAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
                 const hasUnpushedLocalNews = typeof DEFAULT_ANNOUNCEMENTS !== "undefined" && localAnns.some(a =>
                     a && (!DEFAULT_ANNOUNCEMENTS.some(d => d.id === a.id) || (a.updatedViaAdmin && (() => {
@@ -1597,7 +1647,23 @@ document.addEventListener("DOMContentLoaded", () => {
                         return !def || def.title !== a.title || def.content !== a.content || def.image !== a.image;
                     })()))
                 );
-                if (hasUnpushedLocalNews) {
+                const localMembers = JSON.parse(localStorage.getItem("members") || "[]");
+                const hasUnpushedMembers = typeof DEFAULT_MEMBERS !== "undefined" && (
+                    localMembers.length !== DEFAULT_MEMBERS.length ||
+                    localMembers.some(m => {
+                        const defM = DEFAULT_MEMBERS.find(d => String(d.email || "").toLowerCase() === String(m.email || "").toLowerCase());
+                        return !defM || defM.status !== m.status;
+                    })
+                );
+                const localComments = JSON.parse(localStorage.getItem("comments") || "[]");
+                const hasUnpushedComments = typeof DEFAULT_COMMENTS !== "undefined" && (
+                    localComments.length !== DEFAULT_COMMENTS.length ||
+                    localComments.some(c => {
+                        const defC = DEFAULT_COMMENTS.find(d => d.id === c.id);
+                        return !defC || defC.status !== c.status;
+                    })
+                );
+                if (hasUnpushedLocalNews || hasUnpushedMembers || hasUnpushedComments) {
                     await syncWithLocalServer(true);
                 }
             } else {

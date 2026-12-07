@@ -1,51 +1,81 @@
 // member/script.js - Üye Portalı Etkileşim Kodları
 
 document.addEventListener("DOMContentLoaded", () => {
+    const normalizeMemberEmail = (e) => String(e || "").trim().toLowerCase();
+    const escapePortalHtml = (str) => String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
     // 1. Yetki ve Oturum Kontrolü
-    const session = localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null;
+    let session = null;
+    try {
+        session = localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null;
+    } catch (_) {
+        session = null;
+    }
     if (!session || session.role !== "member") {
         window.location.href = "../login.html";
         return;
     }
 
-    // Database'den güncel üye bilgisini çek
-    const members = JSON.parse(localStorage.getItem("members") || "[]");
-    let currentUser = members.find(m => m.email === session.email);
+    // Database'den güncel üye bilgisini çek (büyük/küçük harf duyarsız; henüz senkronize olmadıysa oturum bilgisini yedek olarak kullan)
+    let members = JSON.parse(localStorage.getItem("members") || "[]");
+    let currentUser = members.find(m => m && normalizeMemberEmail(m.email) === normalizeMemberEmail(session.email)) || {
+        email: session.email,
+        fullName: session.fullName || "Üye",
+        memberNo: session.memberNo || "",
+        duesDebt: 0,
+        status: "approved"
+    };
 
-    if (!currentUser) {
-        // Oturum geçersizse çıkış yap
-        localStorage.removeItem("dernek_session");
-        window.location.href = "../login.html";
-        return;
-    }
-
-    // 2. Üye Bilgilerini Sidebar ve Header'a Yaz
+    // 2. Üye Bilgilerini Sidebar, Header ve Dijital Üye Kartına Güvenli Yazma (eksik alanlarda çökmez)
     const sidebarName = document.querySelector(".sidebar-user .user-name");
     const sidebarNo = document.querySelector(".sidebar-user .user-role");
-    if (sidebarName) sidebarName.textContent = currentUser.fullName;
-    if (sidebarNo) sidebarNo.textContent = currentUser.memberNo;
-
-    // 3. Dijital Üye Kartını Güncelle
     const cardName = document.getElementById("cardMemberName");
     const cardNo = document.getElementById("cardMemberNo");
     const cardTc = document.getElementById("cardMemberTc");
     const cardBlood = document.getElementById("cardMemberBlood");
     const cardDisability = document.getElementById("cardMemberDisability");
 
-    if (cardName) cardName.textContent = currentUser.fullName;
-    if (cardNo) cardNo.textContent = currentUser.memberNo;
-    if (cardTc) cardTc.textContent = currentUser.tcNo.replace(/(\d{3})\d{5}(\d{3})/, "$1*****$2");
-    if (cardBlood) cardBlood.textContent = currentUser.bloodGroup + " Rh";
-    if (cardDisability) cardDisability.textContent = `%${currentUser.disabilityRatio} (${currentUser.disabilityType})`;
+    const formatMaskedTc = (tc) => {
+        if (!tc) return "Belirtilmedi";
+        const str = String(tc).trim();
+        return /^\d{11}$/.test(str) ? str.replace(/(\d{3})\d{5}(\d{3})/, "$1*****$2") : str;
+    };
+
+    const formatDisability = (user) => {
+        if (user.disabilityRatio && user.disabilityType) {
+            return `%${user.disabilityRatio} (${user.disabilityType})`;
+        }
+        if (user.disabilityRatio) return `%${user.disabilityRatio}`;
+        if (user.disabilityType) return user.disabilityType;
+        return "Belirtilmedi";
+    };
+
+    const updateMemberIdentityUI = () => {
+        if (sidebarName) sidebarName.textContent = currentUser.fullName || "Üye";
+        if (sidebarNo) sidebarNo.textContent = currentUser.memberNo || "Üye";
+        if (cardName) cardName.textContent = currentUser.fullName || "Üye";
+        if (cardNo) cardNo.textContent = currentUser.memberNo || "Atanmadı";
+        if (cardTc) cardTc.textContent = formatMaskedTc(currentUser.tcNo);
+        if (cardBlood) cardBlood.textContent = currentUser.bloodGroup ? `${currentUser.bloodGroup} Rh` : "Belirtilmedi";
+        if (cardDisability) cardDisability.textContent = formatDisability(currentUser);
+    };
+
+    updateMemberIdentityUI();
 
     // 4. Aidat Durumu Güncelle
     const duesAmount = document.getElementById("duesDebtAmount");
     const payDuesBtn = document.getElementById("payDuesBtn");
     
     const updateDuesUI = () => {
+        const debtVal = Number(currentUser.duesDebt || 0);
         if (duesAmount) {
-            duesAmount.textContent = currentUser.duesDebt + " TL";
-            if (currentUser.duesDebt === 0) {
+            duesAmount.textContent = debtVal + " TL";
+            if (debtVal === 0) {
                 duesAmount.style.color = "#0f5132";
                 if (payDuesBtn) {
                     payDuesBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Ödendi`;
@@ -70,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Update in memory and localStorage
                 currentUser.duesDebt = 0;
                 
-                const userIdx = members.findIndex(m => m.email === currentUser.email);
+                const userIdx = members.findIndex(m => m && normalizeMemberEmail(m.email) === normalizeMemberEmail(currentUser.email));
                 if (userIdx !== -1) {
                     members[userIdx] = currentUser;
                     localStorage.setItem("members", JSON.stringify(members));
@@ -85,10 +115,19 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 5. Duyuruları Listeleme
+    // 5. Duyuruları Listeleme ve Mobil Uyumlu Yorum Gönderme
     const announcementsContainer = document.getElementById("announcementsList");
     const renderAnnouncements = () => {
         if (!announcementsContainer) return;
+
+        // Kullanıcı o sırada bir duyuruya yorum yazıyorsa yazdığı metni ve odağı koru
+        const activeEl = document.activeElement;
+        const activeInputId = (activeEl && activeEl.classList && activeEl.classList.contains("ann-comment-input")) ? activeEl.id : null;
+        const draftValues = {};
+        announcementsContainer.querySelectorAll(".ann-comment-input").forEach(inp => {
+            if (inp.value) draftValues[inp.id] = inp.value;
+        });
+
         const announcements = JSON.parse(localStorage.getItem("announcements") || "[]");
         
         if (announcements.length === 0) {
@@ -96,53 +135,90 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        const comments = JSON.parse(localStorage.getItem("comments") || "[]");
+        const myEmail = normalizeMemberEmail(currentUser.email);
+
+        const resolvePortalImg = (img) => {
+            if (!img) return "";
+            if (img.startsWith("data:") || img.startsWith("http://") || img.startsWith("https://") || img.startsWith("../")) {
+                return img;
+            }
+            return "../" + img;
+        };
+
         announcementsContainer.innerHTML = announcements.map(ann => {
-            // Yorumları da getir
-            const comments = JSON.parse(localStorage.getItem("comments") || "[]");
-            const annComments = comments.filter(c => c.targetId === ann.id && c.status === "approved");
+            const altId = ann.link ? ann.link.replace(/\.html$/i, "") : "";
+            const annComments = comments.filter(c => {
+                if (!c) return false;
+                const matchesTarget = c.targetId === ann.id || (altId && c.targetId === altId);
+                if (!matchesTarget) return false;
+                if (c.status === "approved") return true;
+                if (c.status === "pending" && myEmail && normalizeMemberEmail(c.authorEmail) === myEmail) return true;
+                return false;
+            });
+            const approvedCount = annComments.filter(c => c.status === "approved").length;
+            const imgSrc = resolvePortalImg(ann.image);
             
             return `
                 <div class="announcement-item">
                     <div class="announcement-meta">
                         <span><i class="fa-solid fa-bullhorn"></i> Dernek Duyurusu</span>
-                        <span>${ann.date}</span>
+                        <span>${escapePortalHtml(ann.date)}</span>
                     </div>
-                    <div class="announcement-title">${ann.title}</div>
-                    ${ann.image ? `<img src="${ann.image}" alt="${ann.title}" class="announcement-image" style="width: 100%; max-height: 250px; object-fit: cover; border-radius: 12px; margin-top: 8px; margin-bottom: 12px;">` : ''}
-                    <div class="announcement-content">${ann.content}</div>
+                    <div class="announcement-title">${escapePortalHtml(ann.title)}</div>
+                    ${imgSrc ? `<img src="${imgSrc}" alt="${escapePortalHtml(ann.title)}" class="announcement-image" style="width: 100%; max-height: 250px; object-fit: cover; border-radius: 12px; margin-top: 8px; margin-bottom: 12px;">` : ''}
+                    <div class="announcement-content">${escapePortalHtml(ann.content).replace(/\n/g, "<br>")}</div>
                     
                     <!-- Duyuru Yorum Kutusu -->
                     <div class="ann-comments-section" style="margin-top: 14px; background: var(--bg-color); padding: 12px; border-radius: 10px;">
-                        <h5 style="margin: 0 0 8px 0; font-size: 0.85rem; color: var(--text-main);"><i class="fa-solid fa-comments"></i> Yorumlar (${annComments.length})</h5>
-                        <div class="ann-comments-list" style="max-height: 150px; overflow-y: auto; margin-bottom: 8px;">
-                            ${annComments.map(c => `
-                                <div style="font-size: 0.8rem; margin-bottom: 6px; border-bottom: 1px dashed var(--border-color); padding-bottom: 4px;">
-                                    <strong>${c.authorName}:</strong> ${c.content}
+                        <h5 style="margin: 0 0 8px 0; font-size: 0.88rem; color: var(--text-main);"><i class="fa-solid fa-comments"></i> Yorumlar (${approvedCount})</h5>
+                        <div class="ann-comments-list" id="list-ann-comment-${ann.id}" style="max-height: 180px; overflow-y: auto; margin-bottom: 10px;">
+                            ${annComments.map(c => {
+                                const pendingTag = c.status === "pending"
+                                    ? `<span style="background: #fef3c7; color: #b45309; font-size: 0.7rem; font-weight: 600; padding: 1px 6px; border-radius: 8px; margin-left: 6px;">Onay Bekliyor</span>`
+                                    : "";
+                                return `
+                                <div style="font-size: 0.85rem; margin-bottom: 6px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px; word-break: break-word;">
+                                    <strong>${escapePortalHtml(c.authorName)}${pendingTag}:</strong> ${escapePortalHtml(c.content)}
                                 </div>
-                            `).join('') || '<p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Bu duyuruya henüz yorum yapılmamış.</p>'}
+                            `;
+                            }).join('') || '<p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Bu duyuruya henüz yorum yapılmamış.</p>'}
                         </div>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="text" placeholder="Yorum yazın..." id="input-ann-comment-${ann.id}" style="flex: 1; padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); outline: none;">
-                            <button class="btn btn-primary btn-submit-ann-comment" data-ann-id="${ann.id}" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 8px;"><i class="fa-solid fa-paper-plane"></i></button>
-                        </div>
-                        <div id="alert-ann-comment-${ann.id}" style="display: none; font-size: 0.75rem; color: #0f5132; margin-top: 4px;">Yorumunuz alındı, admin onayından sonra görünecektir.</div>
+                        <form class="ann-comment-form" data-ann-id="${ann.id}" style="display: flex; gap: 8px; align-items: stretch;">
+                            <input type="text" class="ann-comment-input" enterkeyhint="send" placeholder="Yorum yazın..." id="input-ann-comment-${ann.id}" style="flex: 1; min-width: 0; padding: 10px 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); outline: none;">
+                            <button type="submit" class="btn btn-primary btn-submit-ann-comment" data-ann-id="${ann.id}" aria-label="Yorum Gönder" style="padding: 10px 16px; min-height: 44px; font-size: 0.95rem; border-radius: 10px; touch-action: manipulation; flex-shrink: 0;"><i class="fa-solid fa-paper-plane"></i></button>
+                        </form>
+                        <div id="alert-ann-comment-${ann.id}" role="status" aria-live="polite" style="display: none; font-size: 0.8rem; color: #0f5132; background: #d1e7dd; border: 1px solid #badbcc; padding: 8px 10px; border-radius: 8px; margin-top: 8px;">Yorumunuz alındı, yönetici onayından sonra herkes tarafından görülebilecektir.</div>
                     </div>
                 </div>
             `;
         }).join('');
 
-        // Yorum gönderme butonlarına listener ekle
-        document.querySelectorAll(".btn-submit-ann-comment").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const annId = btn.getAttribute("data-ann-id");
+        // Korunan taslak metinleri geri yükle
+        Object.keys(draftValues).forEach(inpId => {
+            const el = document.getElementById(inpId);
+            if (el) el.value = draftValues[inpId];
+        });
+        if (activeInputId) {
+            const focusEl = document.getElementById(activeInputId);
+            if (focusEl) focusEl.focus();
+        }
+
+        // Yorum gönderme formlarına listener ekle (hem buton tıklaması hem mobil klavye Gönder/Enter tuşu çalışır)
+        document.querySelectorAll(".ann-comment-form").forEach(formEl => {
+            formEl.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const annId = formEl.getAttribute("data-ann-id");
                 const commentInput = document.getElementById(`input-ann-comment-${annId}`);
-                const text = commentInput.value.trim();
+                const submitBtn = formEl.querySelector(".btn-submit-ann-comment");
+                const text = commentInput ? commentInput.value.trim() : "";
                 
                 if (!text) return;
+
+                if (submitBtn) submitBtn.disabled = true;
                 
-                const comments = JSON.parse(localStorage.getItem("comments") || "[]");
                 const newComment = {
-                    id: "comm-" + Date.now(),
+                    id: "comm-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
                     targetId: annId,
                     authorName: currentUser.fullName,
                     authorEmail: currentUser.email,
@@ -150,20 +226,33 @@ document.addEventListener("DOMContentLoaded", () => {
                     date: new Date().toLocaleString("tr-TR", { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
                     status: "pending"
                 };
-                comments.push(newComment);
-                
-                localStorage.setItem("comments", JSON.stringify(comments));
-                
-                // Send to server
-                uploadDataToCloud().catch(err => console.error(err));
 
-                commentInput.value = "";
+                try {
+                    if (typeof addCommentToServer === "function") {
+                        await addCommentToServer(newComment);
+                    } else {
+                        const allComments = JSON.parse(localStorage.getItem("comments") || "[]");
+                        allComments.push(newComment);
+                        localStorage.setItem("comments", JSON.stringify(allComments));
+                        if (typeof uploadDataToCloud === "function") {
+                            await uploadDataToCloud();
+                        }
+                    }
+                } catch (err) {
+                    console.error("Comment submit error:", err);
+                }
+
+                if (commentInput) commentInput.value = "";
+                if (submitBtn) submitBtn.disabled = false;
                 
+                renderAnnouncements();
                 const alertDiv = document.getElementById(`alert-ann-comment-${annId}`);
-                alertDiv.style.display = "block";
-                setTimeout(() => {
-                    alertDiv.style.display = "none";
-                }, 3000);
+                if (alertDiv) {
+                    alertDiv.style.display = "block";
+                    setTimeout(() => {
+                        alertDiv.style.display = "none";
+                    }, 5000);
+                }
             });
         });
     };
@@ -195,7 +284,11 @@ document.addEventListener("DOMContentLoaded", () => {
             localStorage.setItem("suggestions", JSON.stringify(suggestions));
 
             // Send to server
-            uploadDataToCloud().catch(err => console.error(err));
+            if (typeof addSuggestionToServer === "function") {
+                addSuggestionToServer(newSuggestion).catch(err => console.error(err));
+            } else {
+                uploadDataToCloud().catch(err => console.error(err));
+            }
 
             suggestionForm.reset();
 
@@ -229,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
             currentUser.education = document.getElementById("pEducation").value;
             currentUser.address = document.getElementById("pAddress").value.trim();
             
-            const userIdx = members.findIndex(m => m.email === currentUser.email);
+            const userIdx = members.findIndex(m => m && normalizeMemberEmail(m.email) === normalizeMemberEmail(currentUser.email));
             if (userIdx !== -1) {
                 members[userIdx] = currentUser;
                 localStorage.setItem("members", JSON.stringify(members));
@@ -241,7 +334,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             // Send to server
-            uploadDataToCloud().catch(err => console.error(err));
+            if (typeof addSuggestionToServer === "function") {
+                addSuggestionToServer(newSuggestion).catch(err => console.error(err));
+            } else {
+                uploadDataToCloud().catch(err => console.error(err));
+            }
 
             const alertBox = document.getElementById("profileAlert");
             alertBox.style.display = "block";
@@ -293,37 +390,31 @@ document.addEventListener("DOMContentLoaded", () => {
     const syncMemberData = async () => {
         try {
             await syncDataFromServer();
-            const updatedMembers = JSON.parse(localStorage.getItem("members") || "[]");
-            const updatedCurrentUser = updatedMembers.find(m => m.email === session.email);
+            members = JSON.parse(localStorage.getItem("members") || "[]");
+            const updatedCurrentUser = members.find(m => m && normalizeMemberEmail(m.email) === normalizeMemberEmail(session.email));
             if (updatedCurrentUser) {
+                if (updatedCurrentUser.status && updatedCurrentUser.status !== "approved") {
+                    localStorage.removeItem("dernek_session");
+                    window.location.href = "../login.html";
+                    return;
+                }
                 currentUser = updatedCurrentUser;
+                updateMemberIdentityUI();
                 
-                // Sidebar ve kart verilerini güncelle
-                if (sidebarName) sidebarName.textContent = currentUser.fullName;
-                if (sidebarNo) sidebarNo.textContent = currentUser.memberNo || 'Atanmadı';
-                if (cardName) cardName.textContent = currentUser.fullName;
-                if (cardNo) cardNo.textContent = currentUser.memberNo || 'Atanmadı';
-                if (cardTc) cardTc.textContent = currentUser.tcNo.replace(/(\d{3})\d{5}(\d{3})/, "$1*****$2");
-                if (cardBlood) cardBlood.textContent = currentUser.bloodGroup + " Rh";
-                if (cardDisability) cardDisability.textContent = `%${currentUser.disabilityRatio} (${currentUser.disabilityType})`;
-                
-                // Profil formu alanlarını güncelle
-                if (profileForm) {
-                    document.getElementById("pName").value = currentUser.fullName;
+                // Profil formu alanlarını güncelle (kullanıcı düzenlemiyorsa)
+                if (profileForm && !profileForm.contains(document.activeElement)) {
+                    document.getElementById("pName").value = currentUser.fullName || "";
                     document.getElementById("pPhone").value = currentUser.phone || "";
-                    document.getElementById("pEmail").value = currentUser.email;
-                    document.getElementById("pEducation").value = currentUser.education || "";
+                    document.getElementById("pEmail").value = currentUser.email || "";
+                    if (currentUser.education) document.getElementById("pEducation").value = currentUser.education;
                     document.getElementById("pAddress").value = currentUser.address || "";
-                    if (currentUser.disabilityType) {
-                        document.getElementById("pDisabilityType").value = currentUser.disabilityType;
-                        document.getElementById("pDisabilityRatio").value = currentUser.disabilityRatio;
-                    }
+                    document.getElementById("pDisabilityType").value = currentUser.disabilityType || "";
+                    document.getElementById("pDisabilityRatio").value = currentUser.disabilityRatio || "";
                 }
                 
-                // Aidat ve duyuruları yeniden çiz
                 updateDuesUI();
-                renderAnnouncements();
             }
+            renderAnnouncements();
         } catch (e) {
             console.error("Member data sync failed:", e);
         }

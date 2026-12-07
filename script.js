@@ -470,70 +470,126 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 11. Dynamic News Page Comment System
-    window.initCommentsSystem = (pageId) => {
-        const newsDetailContent = document.querySelector('.news-detail-content');
-        if (!newsDetailContent) return;
+    const escapeCommentHtml = (str) => String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
-        // Clean up any existing comments wrapper to prevent duplication
-        const existingWrapper = newsDetailContent.querySelector('.comments-widget-container');
-        if (existingWrapper) {
-            existingWrapper.remove();
+    window.initCommentsSystem = (pageId, extraTargetIds = []) => {
+        const newsDetailContent = document.querySelector('.news-detail-content');
+        if (!newsDetailContent || !pageId) return;
+
+        const targetIdSet = new Set([pageId, ...(Array.isArray(extraTargetIds) ? extraTargetIds : [])].filter(Boolean));
+        let currentUser = null;
+        try {
+            currentUser = localStorage.getItem('dernek_session') ? JSON.parse(localStorage.getItem('dernek_session')) : null;
+        } catch (_) {
+            currentUser = null;
+        }
+        const currentUserEmail = currentUser && currentUser.email ? String(currentUser.email).trim().toLowerCase() : '';
+        const userKey = currentUser ? `${currentUser.role}:${currentUserEmail}` : 'guest';
+
+        const buildCommentsListData = () => {
+            const comments = JSON.parse(localStorage.getItem('comments') || '[]');
+            const visibleComments = comments.filter(c => {
+                if (!c || !targetIdSet.has(c.targetId)) return false;
+                if (c.status === 'approved') return true;
+                if (c.status === 'pending' && currentUserEmail && String(c.authorEmail || '').trim().toLowerCase() === currentUserEmail) {
+                    return true;
+                }
+                return false;
+            });
+
+            let listHtml = '';
+            if (visibleComments.length === 0) {
+                listHtml = `<p class="no-comments-msg" style="color: var(--text-muted); font-size: 0.95rem; font-style: italic; margin-bottom: 24px;">Bu içeriğe henüz yorum yapılmamış. İlk yorumu siz yapın!</p>`;
+            } else {
+                listHtml = visibleComments.map(c => {
+                    const pendingBadge = c.status === 'pending'
+                        ? `<span style="display: inline-flex; align-items: center; gap: 4px; background: #fef3c7; color: #b45309; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 12px; margin-left: 8px;"><i class="fa-solid fa-clock"></i> Onay Bekliyor</span>`
+                        : '';
+                    return `
+                    <div class="comment-item" style="background: var(--white); padding: 18px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                        <div class="comment-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;">
+                            <strong style="color: var(--text-main); font-size: 0.95rem; display: inline-flex; align-items: center; flex-wrap: wrap;"><i class="fa-solid fa-user-circle" style="color: var(--primary); margin-right: 6px;"></i> ${escapeCommentHtml(c.authorName)}${pendingBadge}</strong>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">${escapeCommentHtml(c.date)}</span>
+                        </div>
+                        <p style="color: var(--text-main); font-size: 0.95rem; margin: 0; line-height: 1.55; word-break: break-word;">${escapeCommentHtml(c.content).replace(/\n/g, '<br>')}</p>
+                    </div>
+                `;
+                }).join('');
+            }
+            const approvedCount = visibleComments.filter(c => c.status === 'approved').length;
+            return { listHtml, count: approvedCount };
+        };
+
+        // Eğer yorum bileşeni aynı sayfa ve aynı kullanıcı için zaten çizilmişse, formu silmeden (mobil klavyeyi kapatmadan) yalnızca yorum listesini güncelle
+        let commentsWrapper = newsDetailContent.querySelector('.comments-widget-container');
+        if (
+            commentsWrapper &&
+            commentsWrapper.getAttribute('data-page-id') === pageId &&
+            commentsWrapper.getAttribute('data-user-key') === userKey
+        ) {
+            const { listHtml, count } = buildCommentsListData();
+            const listEl = commentsWrapper.querySelector('.comments-list-wrapper');
+            const badgeEl = commentsWrapper.querySelector('.comments-count-badge');
+            if (listEl) listEl.innerHTML = listHtml;
+            if (badgeEl) badgeEl.textContent = String(count);
+            return;
         }
 
-        const commentsWrapper = document.createElement('div');
+        if (commentsWrapper) {
+            commentsWrapper.remove();
+        }
+
+        commentsWrapper = document.createElement('div');
         commentsWrapper.className = 'comments-widget-container';
+        commentsWrapper.id = 'yorumlar';
+        commentsWrapper.setAttribute('data-page-id', pageId);
+        commentsWrapper.setAttribute('data-user-key', userKey);
         commentsWrapper.style.marginTop = '48px';
         commentsWrapper.style.paddingTop = '32px';
         commentsWrapper.style.borderTop = '1px solid var(--border-color)';
 
-        const renderComments = () => {
-            const comments = JSON.parse(localStorage.getItem('comments') || '[]');
-            const pageComments = comments.filter(c => c.targetId === pageId && c.status === 'approved');
-            
-            let listHtml = '';
-            if (pageComments.length === 0) {
-                listHtml = `<p class="no-comments-msg" style="color: var(--text-muted); font-size: 0.95rem; font-style: italic; margin-bottom: 24px;">Bu habere henüz yorum yapılmamış. İlk yorumu siz yapın!</p>`;
-            } else {
-                listHtml = pageComments.map(c => `
-                    <div class="comment-item" style="background: var(--white); padding: 18px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
-                        <div class="comment-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <strong style="color: var(--text-main); font-size: 0.95rem;"><i class="fa-solid fa-user-circle" style="color: var(--primary); margin-right: 6px;"></i> ${c.authorName}</strong>
-                            <span style="font-size: 0.8rem; color: var(--text-muted);">${c.date}</span>
-                        </div>
-                        <p style="color: var(--text-main); font-size: 0.92rem; margin: 0; line-height: 1.5;">${c.content}</p>
-                    </div>
-                `).join('');
-            }
-
-            const currentUser = localStorage.getItem('dernek_session') ? JSON.parse(localStorage.getItem('dernek_session')) : null;
+        const renderFullWidget = () => {
+            const { listHtml, count } = buildCommentsListData();
             const isSubDir = window.location.pathname.includes('/member/') || window.location.pathname.includes('/admin/');
             const prefix = isSubDir ? '../' : '';
             let formHtml = '';
 
-            if (currentUser && currentUser.role === 'member') {
+            if (currentUser && (currentUser.role === 'member' || currentUser.role === 'admin')) {
+                const adminNotice = currentUser.role === 'admin'
+                    ? `<div style="background-color: rgba(0, 92, 230, 0.05); border: 1px solid rgba(0, 92, 230, 0.2); padding: 12px 14px; border-radius: 10px; font-size: 0.86rem; color: var(--text-main);">
+                        <i class="fa-solid fa-shield-halved" style="color: var(--primary); margin-right: 6px;"></i> Yönetici olarak giriş yaptınız. Bekleyen üye yorumlarını onaylamak için <a href="${prefix}admin/dashboard.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Yönetim Paneline</a> gidebilirsiniz.
+                       </div>`
+                    : '';
+
                 formHtml = `
-                    <form id="commentSubmitForm" style="margin-top: 24px; display: flex; flex-direction: column; gap: 12px;">
-                        <h4 style="font-size: 1.1rem; color: var(--text-main); font-family: var(--font-heading); margin-bottom: 4px;">Bir Yorum Bırakın</h4>
-                        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 4px;">
-                            <span><i class="fa-solid fa-user"></i> Yazan: <strong>${currentUser.fullName}</strong></span>
+                    ${adminNotice}
+                    <form id="commentSubmitForm" class="mobile-friendly-comment-form" style="margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
+                        <h4 style="font-size: 1.1rem; color: var(--text-main); font-family: var(--font-heading); margin-bottom: 2px;">Bir Yorum Bırakın</h4>
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 2px;">
+                            <span><i class="fa-solid fa-user"></i> Yazan: <strong>${escapeCommentHtml(currentUser.fullName)}</strong></span>
                         </div>
                         <div style="position: relative;">
-                            <textarea id="commentText" class="form-control" rows="3" placeholder="Yorumunuzu buraya yazın..." style="padding: 12px; border-radius: 12px; font-size: 0.92rem; width: 100%; min-height: 80px; resize: vertical;" required></textarea>
+                            <textarea id="commentText" class="form-control" rows="3" placeholder="Yorumunuzu buraya yazın..." style="padding: 14px; border-radius: 12px; font-size: 16px; line-height: 1.5; width: 100%; min-height: 96px; resize: vertical;" required></textarea>
                         </div>
-                        <div id="commentAlert" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; margin-bottom: 8px;"></div>
-                        <button type="submit" class="btn btn-primary" style="align-self: flex-start; padding: 10px 20px;"><i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Yorum Gönder</button>
+                        <div id="commentAlert" role="status" aria-live="polite" style="display: none; padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc;"></div>
+                        <button type="submit" id="commentSubmitBtn" class="btn btn-primary comment-submit-btn" style="align-self: flex-start; min-height: 48px; padding: 12px 24px; font-size: 1rem; touch-action: manipulation;"><i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Yorum Gönder</button>
                     </form>
                 `;
-            } else if (currentUser && currentUser.role === 'admin') {
-                formHtml = `
-                    <div style="background-color: rgba(0, 92, 230, 0.05); border: 1px solid rgba(0, 92, 230, 0.2); padding: 16px; border-radius: 12px; margin-top: 24px; font-size: 0.9rem; color: var(--text-main);">
-                        <i class="fa-solid fa-shield-halved" style="color: var(--primary); margin-right: 8px;"></i> Yönetici olarak giriş yaptınız. Yorumları onaylamak için lütfen <a href="${prefix}admin/dashboard.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Yönetim Paneline</a> gidin.
-                    </div>
-                `;
             } else {
+                const currentPath = (window.location.pathname.split('/').pop() || 'index.html') + (window.location.search || '') + '#yorumlar';
+                const loginHref = `${prefix}login.html?redirect=${encodeURIComponent(currentPath)}`;
                 formHtml = `
-                    <div style="background-color: var(--bg-color); border: 1px solid var(--border-color); padding: 16px; border-radius: 12px; margin-top: 24px; text-align: center; font-size: 0.92rem; color: var(--text-muted);">
-                        <i class="fa-solid fa-lock" style="margin-right: 6px;"></i> Yorum yazabilmek için lütfen <a href="${prefix}login.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">giriş yapınız</a>.
+                    <div style="background-color: var(--bg-color); border: 1px solid var(--border-color); padding: 20px 16px; border-radius: 14px; margin-top: 24px; text-align: center; font-size: 0.95rem; color: var(--text-muted);">
+                        <p style="margin: 0 0 14px 0; color: var(--text-main); font-weight: 500;"><i class="fa-solid fa-lock" style="color: var(--primary); margin-right: 6px;"></i> Yorum yapabilmek için üye girişi yapmanız gerekmektedir.</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
+                            <a href="${loginHref}" class="btn btn-primary" style="min-height: 44px; padding: 10px 20px; font-size: 0.92rem;"><i class="fa-solid fa-arrow-right-to-bracket"></i> Giriş Yap</a>
+                            <a href="${prefix}uyelik.html" class="btn btn-outline" style="min-height: 44px; padding: 10px 20px; font-size: 0.92rem;"><i class="fa-solid fa-user-plus"></i> Üye Ol</a>
+                        </div>
                     </div>
                 `;
             }
@@ -541,7 +597,7 @@ document.addEventListener('DOMContentLoaded', () => {
             commentsWrapper.innerHTML = `
                 <h3 style="font-size: 1.5rem; color: var(--text-main); font-family: var(--font-heading); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
                     Yorumlar 
-                    <span style="font-size: 1rem; padding: 4px 10px; background-color: var(--border-color); border-radius: 20px; color: var(--text-muted); font-weight: 500;">${pageComments.length}</span>
+                    <span class="comments-count-badge" style="font-size: 1rem; padding: 4px 10px; background-color: var(--border-color); border-radius: 20px; color: var(--text-muted); font-weight: 500;">${count}</span>
                 </h3>
                 <div class="comments-list-wrapper">
                     ${listHtml}
@@ -549,57 +605,72 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${formHtml}
             `;
 
-            // Attach form submission listener
             const form = commentsWrapper.querySelector('#commentSubmitForm');
             if (form) {
-                form.addEventListener('submit', (e) => {
+                form.addEventListener('submit', async (e) => {
                     e.preventDefault();
-                    const text = commentsWrapper.querySelector('#commentText').value.trim();
+                    const textarea = commentsWrapper.querySelector('#commentText');
+                    const submitBtn = commentsWrapper.querySelector('#commentSubmitBtn');
+                    const alertBox = commentsWrapper.querySelector('#commentAlert');
+                    const text = textarea ? textarea.value.trim() : '';
                     if (!text) return;
 
-                    const allComments = JSON.parse(localStorage.getItem('comments') || '[]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Gönderiliyor...';
+                    }
+
+                    const isAutoApproved = currentUser.role === 'admin';
                     const newComment = {
-                        id: 'comm-' + Date.now(),
+                        id: 'comm-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                         targetId: pageId,
                         authorName: currentUser.fullName,
                         authorEmail: currentUser.email,
                         content: text,
                         date: new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                        status: 'pending'
+                        status: isAutoApproved ? 'approved' : 'pending'
                     };
 
-                    allComments.push(newComment);
-                    localStorage.setItem('comments', JSON.stringify(allComments));
+                    try {
+                        if (typeof addCommentToServer === 'function') {
+                            await addCommentToServer(newComment);
+                        } else {
+                            const allComments = JSON.parse(localStorage.getItem('comments') || '[]');
+                            allComments.push(newComment);
+                            localStorage.setItem('comments', JSON.stringify(allComments));
+                            if (typeof uploadDataToCloud === 'function') {
+                                await uploadDataToCloud();
+                            }
+                        }
+                    } catch (err) {
+                        console.error("Error saving comment:", err);
+                    }
 
-                    // Send to server
-                    uploadDataToCloud().catch(err => console.error("Error saving comment on server:", err));
+                    if (textarea) textarea.value = '';
+                    const updated = buildCommentsListData();
+                    const listEl = commentsWrapper.querySelector('.comments-list-wrapper');
+                    const badgeEl = commentsWrapper.querySelector('.comments-count-badge');
+                    if (listEl) listEl.innerHTML = updated.listHtml;
+                    if (badgeEl) badgeEl.textContent = String(updated.count);
 
-                    commentsWrapper.querySelector('#commentText').value = '';
-                    const alertBox = commentsWrapper.querySelector('#commentAlert');
-                    alertBox.textContent = 'Yorumunuz başarıyla gönderildi! Yönetici onayından sonra yayınlanacaktır.';
-                    alertBox.style.display = 'block';
-                    
-                    setTimeout(() => {
-                        alertBox.style.display = 'none';
-                    }, 4000);
+                    if (alertBox) {
+                        alertBox.textContent = isAutoApproved
+                            ? 'Yorumunuz yayınlandı!'
+                            : 'Yorumunuz başarıyla gönderildi! Yönetici onayından sonra herkes tarafından görülebilecektir.';
+                        alertBox.style.display = 'block';
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Yorum Gönder';
+                    }
                 });
             }
         };
 
-        renderComments();
+        renderFullWidget();
         newsDetailContent.appendChild(commentsWrapper);
     };
-
-    // Auto-run for static news detail pages
-    const initialNewsDetailContent = document.querySelector('.news-detail-content');
-    if (initialNewsDetailContent) {
-        const pathParts = window.location.pathname.split('/');
-        const filename = pathParts[pathParts.length - 1];
-        if (filename !== 'haber-detay.html' && filename !== 'haber-detay') {
-            const pageId = filename.replace('.html', '') || 'general-news';
-            window.initCommentsSystem(pageId);
-        }
-    }
 
 
     // Dinamik İçerik Yükleme Fonksiyonu (Hem yerel önbellek hem de sunucu verisi için)
@@ -612,13 +683,14 @@ document.addEventListener('DOMContentLoaded', () => {
             memberStat.setAttribute('data-target', 1000 + members.length);
         }
 
-        // 11. Dinamik Haber Detay Yorum ve Yönetici Güncellemeleri (Statik haber-*.html sayfaları dahil)
+        // 11. Dinamik Haber Detay Yorum ve Yönetici Güncellemeleri (Statik haber-*.html, blog-*.html, proje-*.html sayfaları dahil)
         const initialNewsDetailContent = document.querySelector('.news-detail-content');
         if (initialNewsDetailContent) {
-            const pathParts = window.location.pathname.split('/');
-            const filename = pathParts[pathParts.length - 1];
-            if (filename !== 'haber-detay.html' && filename !== 'haber-detay') {
-                const pageId = filename.replace('.html', '') || 'general-news';
+            const cleanPath = window.location.pathname.replace(/\/+$/, '');
+            const pathParts = cleanPath.split('/');
+            const filename = pathParts[pathParts.length - 1] || '';
+            if (filename && filename !== 'haber-detay.html' && filename !== 'haber-detay') {
+                const pageId = filename.replace(/\.html$/i, '') || 'general-news';
                 const allAnnouncements = JSON.parse(localStorage.getItem('announcements') || '[]');
                 const matchedAnn = allAnnouncements.find(a =>
                     a && (
@@ -633,100 +705,122 @@ document.addEventListener('DOMContentLoaded', () => {
                     const MAX_EXTRA = 7;
 
                     if (matchedAnn.updatedViaAdmin) {
-                        const extraImages = {};
-                        const extraPositions = {};
-                        const usedImages = {};
-                        for (let i = 1; i <= MAX_EXTRA; i++) {
-                            extraImages[i] = matchedAnn[`image${i}`];
-                            extraPositions[i] = matchedAnn[`image${i}Position`] || 'gallery';
-                            usedImages[i] = false;
-                        }
+                        const renderSig = JSON.stringify([
+                            matchedAnn.title,
+                            matchedAnn.category,
+                            matchedAnn.date,
+                            matchedAnn.content,
+                            matchedAnn.image,
+                            matchedAnn.imagePosition,
+                            matchedAnn.image1, matchedAnn.image2, matchedAnn.image3, matchedAnn.image4,
+                            matchedAnn.image5, matchedAnn.image6, matchedAnn.image7
+                        ]);
 
-                        const getInlineImgHTML = (idx) => {
-                            const url = cleanImg(extraImages[idx]);
-                            if (!url) return '';
-                            usedImages[idx] = true;
-                            return `
-                                <div class="news-inline-image" style="margin: 28px 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); border: 1px solid var(--border-color);">
-                                    <img src="${url}" style="width: 100%; height: auto; max-height: 650px; object-fit: contain; background-color: var(--bg-color); display: block;" alt="Haber Görseli ${idx}">
-                                </div>
-                            `;
-                        };
+                        if (initialNewsDetailContent.getAttribute('data-render-sig') !== renderSig) {
+                            const preservedComments = initialNewsDetailContent.querySelector('.comments-widget-container');
+                            if (preservedComments) preservedComments.remove();
 
-                        let bodyHTML = '';
-                        const paragraphs = (matchedAnn.content || '').split('\n').map(p => p.trim()).filter(p => p);
-
-                        for (let i = 1; i <= MAX_EXTRA; i++) {
-                            if (extraImages[i] && extraPositions[i] === 'top') {
-                                bodyHTML += getInlineImgHTML(i);
-                            }
-                        }
-
-                        paragraphs.forEach((paraText, idx) => {
-                            let foundPlaceholder = false;
+                            const extraImages = {};
+                            const extraPositions = {};
+                            const usedImages = {};
                             for (let i = 1; i <= MAX_EXTRA; i++) {
-                                if (paraText.includes(`[RESIM${i}]`)) {
-                                    bodyHTML += getInlineImgHTML(i);
-                                    foundPlaceholder = true;
-                                    break;
-                                }
+                                extraImages[i] = matchedAnn[`image${i}`];
+                                extraPositions[i] = matchedAnn[`image${i}Position`] || 'gallery';
+                                usedImages[i] = false;
                             }
-                            if (!foundPlaceholder) {
-                                bodyHTML += `<p style="margin-bottom: 20px;">${paraText}</p>`;
-                            }
-                            const currentParaNum = idx + 1;
+
+                            const getInlineImgHTML = (idx) => {
+                                const url = cleanImg(extraImages[idx]);
+                                if (!url) return '';
+                                usedImages[idx] = true;
+                                return `
+                                    <div class="news-inline-image" style="margin: 28px 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); border: 1px solid var(--border-color);">
+                                        <img src="${url}" style="width: 100%; height: auto; max-height: 650px; object-fit: contain; background-color: var(--bg-color); display: block;" alt="Haber Görseli ${idx}">
+                                    </div>
+                                `;
+                            };
+
+                            let bodyHTML = '';
+                            const paragraphs = (matchedAnn.content || '').split('\n').map(p => p.trim()).filter(p => p);
+
                             for (let i = 1; i <= MAX_EXTRA; i++) {
-                                if (extraImages[i] && !usedImages[i] && extraPositions[i] === `p${currentParaNum}`) {
+                                if (extraImages[i] && extraPositions[i] === 'top') {
                                     bodyHTML += getInlineImgHTML(i);
                                 }
                             }
-                        });
 
-                        let galleryHTML = '';
-                        let hasUnused = false;
-                        for (let i = 1; i <= MAX_EXTRA; i++) {
-                            if (extraImages[i] && !usedImages[i]) {
-                                hasUnused = true;
-                                const gUrl = cleanImg(extraImages[i]);
-                                galleryHTML += `
-                                    <div style="flex: 1 1 250px; max-width: 350px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
-                                        <img src="${gUrl}" style="width: 100%; height: 220px; object-fit: cover; object-position: center top; display: block;" alt="Galeri Görseli ${i}">
+                            paragraphs.forEach((paraText, idx) => {
+                                let foundPlaceholder = false;
+                                for (let i = 1; i <= MAX_EXTRA; i++) {
+                                    if (paraText.includes(`[RESIM${i}]`)) {
+                                        bodyHTML += getInlineImgHTML(i);
+                                        foundPlaceholder = true;
+                                        break;
+                                    }
+                                }
+                                if (!foundPlaceholder) {
+                                    bodyHTML += `<p style="margin-bottom: 20px;">${paraText}</p>`;
+                                }
+                                const currentParaNum = idx + 1;
+                                for (let i = 1; i <= MAX_EXTRA; i++) {
+                                    if (extraImages[i] && !usedImages[i] && extraPositions[i] === `p${currentParaNum}`) {
+                                        bodyHTML += getInlineImgHTML(i);
+                                    }
+                                }
+                            });
+
+                            let galleryHTML = '';
+                            let hasUnused = false;
+                            for (let i = 1; i <= MAX_EXTRA; i++) {
+                                if (extraImages[i] && !usedImages[i]) {
+                                    hasUnused = true;
+                                    const gUrl = cleanImg(extraImages[i]);
+                                    galleryHTML += `
+                                        <div style="flex: 1 1 250px; max-width: 350px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color);">
+                                            <img src="${gUrl}" style="width: 100%; height: 220px; object-fit: cover; object-position: center top; display: block;" alt="Galeri Görseli ${i}">
+                                        </div>
+                                    `;
+                                }
+                            }
+                            if (hasUnused) {
+                                bodyHTML += `
+                                    <div class="dynamic-extra-gallery" style="margin-top: 40px; border-top: 1px solid var(--border-color); padding-top: 30px;">
+                                        <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 16px; color: var(--text-main);">Haber Görselleri</h4>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+                                            ${galleryHTML}
+                                        </div>
                                     </div>
                                 `;
                             }
-                        }
-                        if (hasUnused) {
-                            bodyHTML += `
-                                <div class="dynamic-extra-gallery" style="margin-top: 40px; border-top: 1px solid var(--border-color); padding-top: 30px;">
-                                    <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 16px; color: var(--text-main);">Haber Görselleri</h4>
-                                    <div style="display: flex; flex-wrap: wrap; gap: 20px;">
-                                        ${galleryHTML}
-                                    </div>
+
+                            const mainImageSrc = cleanImg(matchedAnn.image || 'cover-kamp-istisare-toplantisi.webp');
+                            const mainImgHTML = mainImageSrc ? `<img src="${mainImageSrc}" alt="${matchedAnn.title}" class="main-img" style="width: 100%; height: auto; max-height: 680px; aspect-ratio: auto; object-fit: contain; background-color: var(--bg-color); border-radius: 20px; margin-bottom: 24px;">` : '';
+                            const mainImgTop = (matchedAnn.imagePosition || 'top') === 'top' ? mainImgHTML : '';
+                            const mainImgBottom = (matchedAnn.imagePosition || 'top') === 'bottom' ? `<div style="margin-top: 30px;">${mainImgHTML}</div>` : '';
+
+                            initialNewsDetailContent.innerHTML = `
+                                ${mainImgTop}
+                                <div class="news-meta" style="margin-bottom: 20px; display: flex; gap: 15px; color: var(--text-muted); font-size: 0.9rem;">
+                                    <span><i class="fa-solid fa-tag" style="color: var(--primary);"></i> ${matchedAnn.category || 'Kurumsal'}</span>
+                                    <span><i class="fa-regular fa-calendar" style="color: var(--primary);"></i> ${matchedAnn.date || ''}</span>
                                 </div>
+                                <h1 style="font-size: 2.2rem; font-family: 'Outfit', sans-serif; font-weight: 800; margin-bottom: 24px; color: var(--text-main); line-height: 1.3;">${matchedAnn.title}</h1>
+                                <div class="news-body-text" style="font-size: 1.05rem; line-height: 1.8; color: var(--text-main); text-align: justify;">
+                                    ${bodyHTML}
+                                </div>
+                                ${mainImgBottom}
                             `;
+                            initialNewsDetailContent.setAttribute('data-render-sig', renderSig);
+                            if (preservedComments) {
+                                initialNewsDetailContent.appendChild(preservedComments);
+                            }
                         }
-
-                        const mainImageSrc = cleanImg(matchedAnn.image || 'cover-kamp-istisare-toplantisi.webp');
-                        const mainImgHTML = mainImageSrc ? `<img src="${mainImageSrc}" alt="${matchedAnn.title}" class="main-img" style="width: 100%; height: auto; max-height: 680px; aspect-ratio: auto; object-fit: contain; background-color: var(--bg-color); border-radius: 20px; margin-bottom: 24px;">` : '';
-                        const mainImgTop = (matchedAnn.imagePosition || 'top') === 'top' ? mainImgHTML : '';
-                        const mainImgBottom = (matchedAnn.imagePosition || 'top') === 'bottom' ? `<div style="margin-top: 30px;">${mainImgHTML}</div>` : '';
-
-                        initialNewsDetailContent.innerHTML = `
-                            ${mainImgTop}
-                            <div class="news-meta" style="margin-bottom: 20px; display: flex; gap: 15px; color: var(--text-muted); font-size: 0.9rem;">
-                                <span><i class="fa-solid fa-tag" style="color: var(--primary);"></i> ${matchedAnn.category || 'Kurumsal'}</span>
-                                <span><i class="fa-regular fa-calendar" style="color: var(--primary);"></i> ${matchedAnn.date || ''}</span>
-                            </div>
-                            <h1 style="font-size: 2.2rem; font-family: 'Outfit', sans-serif; font-weight: 800; margin-bottom: 24px; color: var(--text-main); line-height: 1.3;">${matchedAnn.title}</h1>
-                            <div class="news-body-text" style="font-size: 1.05rem; line-height: 1.8; color: var(--text-main); text-align: justify;">
-                                ${bodyHTML}
-                            </div>
-                            ${mainImgBottom}
-                        `;
                     }
                 }
 
-                window.initCommentsSystem(pageId);
+                const canonicalCommentTargetId = matchedAnn ? matchedAnn.id : pageId;
+                const altTargetIds = [pageId, 'ann-' + pageId.replace(/^haber-/, '')];
+                window.initCommentsSystem(canonicalCommentTargetId, altTargetIds);
             }
         }
 
@@ -1028,19 +1122,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // İlk yüklemede yerel önbellek verileriyle göster
     window.initDynamicContent();
 
-    // Sunucu Veritabanı ile Senkronizasyon Fonksiyonu
-    const syncFromServer = async () => {
-        try {
-            await syncDataFromServer();
-            // Sunucudan gelen güncel verilerle arayüzü yenile
-            window.initDynamicContent();
-        } catch (e) {
-            console.error("Sunucudan veri senkronizasyonu başarısız:", e);
-        }
-    };
-
-    // Sayfa yüklenince arka planda sessizce sunucu verilerini çek ve güncelle
-    syncFromServer();
+    // Eğer auth-shared.js henüz senkronizasyon başlatmadıysa arka planda başlat
+    if (!window.__initialSyncPromise && typeof syncDataFromServer === 'function') {
+        window.__initialSyncPromise = syncDataFromServer();
+    }
 
     // Bulut verisi senkronize olduğunda arayüzü otomatik güncelle
     window.addEventListener('cloudDataSynced', () => {
@@ -1121,7 +1206,11 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('suggestions', JSON.stringify(suggestions));
 
             // Send to server
-            uploadDataToCloud().catch(err => console.error("Error saving suggestion on server:", err));
+            if (typeof addSuggestionToServer === 'function') {
+                addSuggestionToServer(newSuggestion).catch(err => console.error("Error saving suggestion on server:", err));
+            } else if (typeof uploadDataToCloud === 'function') {
+                uploadDataToCloud().catch(err => console.error("Error saving suggestion on server:", err));
+            }
             contactForm.reset();
             alert('Mesajınız yönetim kuruluna iletilmiştir. Geri bildiriminiz için teşekkür ederiz!');
         });

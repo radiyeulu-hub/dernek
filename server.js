@@ -42,6 +42,57 @@ const server = http.createServer((req, res) => {
         return;
     }
 
+    // Helper: Atomically append a comment, member, or suggestion into data/database.php & js/auth-shared.js
+    if (req.method === 'POST' && (req.url === '/api/add-comment' || req.url === '/api/signup' || req.url === '/api/add-suggestion')) {
+        const chunks = [];
+        req.on('data', chunk => chunks.push(chunk));
+        req.on('end', () => {
+            try {
+                const item = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+                const phpDbPath = path.join(__dirname, 'data', 'database.php');
+                let dbData = null;
+                if (fs.existsSync(phpDbPath)) {
+                    const raw = fs.readFileSync(phpDbPath, 'utf8');
+                    const idx = raw.indexOf('?>');
+                    const jsonPart = idx !== -1 ? raw.substring(idx + 2).trim() : raw.trim();
+                    try { dbData = JSON.parse(jsonPart); } catch (_) {}
+                }
+                if (!dbData || typeof dbData !== 'object') {
+                    dbData = { members: [], announcements: [], comments: [], suggestions: [], slider_items: [], instagram_posts: [], projects: [] };
+                }
+
+                if (req.url === '/api/add-comment' && item && item.id) {
+                    dbData.comments = Array.isArray(dbData.comments) ? dbData.comments : [];
+                    if (!dbData.comments.some(c => c && c.id === item.id)) {
+                        dbData.comments.push(item);
+                    }
+                } else if (req.url === '/api/signup' && item && item.email) {
+                    dbData.members = Array.isArray(dbData.members) ? dbData.members : [];
+                    const norm = String(item.email).trim().toLowerCase();
+                    if (!dbData.members.some(m => m && String(m.email || '').trim().toLowerCase() === norm)) {
+                        dbData.members.push({ ...item, status: item.status || 'pending' });
+                    }
+                } else if (req.url === '/api/add-suggestion' && item && item.id) {
+                    dbData.suggestions = Array.isArray(dbData.suggestions) ? dbData.suggestions : [];
+                    if (!dbData.suggestions.some(s => s && s.id === item.id)) {
+                        dbData.suggestions.push(item);
+                    }
+                }
+
+                if (fs.existsSync(path.dirname(phpDbPath))) {
+                    const phpHeader = "<?php\nif (!defined('SECURE_API')) {\n    header('HTTP/1.1 403 Forbidden');\n    exit('Erişim Engellendi.');\n}\n?>\n";
+                    fs.writeFileSync(phpDbPath, phpHeader + JSON.stringify(dbData, null, 4), 'utf8');
+                }
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: true }));
+            } catch (err) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: false, error: err.message }));
+            }
+        });
+        return;
+    }
+
     // API Endpoint: Upload a single image file immediately (prevents localStorage 5MB quota overflow)
     if (req.method === 'POST' && req.url === '/api/upload-image') {
         const chunks = [];
