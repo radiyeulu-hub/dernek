@@ -150,8 +150,8 @@ switch ($action) {
             }
         }
         
-        // Yeni üyeyi ekle (Durum her zaman onay bekliyor olarak başlar)
-        $input['status'] = 'pending';
+        // Yeni üyeyi ekle (Site üyeliği yorum ve portal erişimi için doğrudan aktif başlar)
+        $input['status'] = 'approved';
         $db['members'][] = $input;
         
         if (save_db($db)) {
@@ -193,8 +193,8 @@ switch ($action) {
         $found = false;
         foreach ($db['members'] as $m) {
             if (isset($m['email']) && mb_strtolower(trim($m['email']), 'UTF-8') === $emailLower && $m['password'] === $password) {
-                if ($m['status'] !== 'approved') {
-                    echo json_encode(["success" => false, "message" => "Üyelik başvurunuz henüz onaylanmamıştır veya reddedilmiştir."]);
+                if (isset($m['status']) && $m['status'] === 'rejected') {
+                    echo json_encode(["success" => false, "message" => "Üyelik başvurunuz yönetim tarafından reddedilmiştir."]);
                     exit;
                 }
                 $session = [

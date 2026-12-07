@@ -2,8 +2,10 @@
 
 document.addEventListener("DOMContentLoaded", () => {
     // 1. Yetki Kontrolü
-    const session = localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null;
-    if (!session || session.role !== "admin") {
+    const session = typeof getCurrentUser === "function"
+        ? getCurrentUser()
+        : (localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null);
+    if (!session || String(session.role || "").toLowerCase() !== "admin") {
         window.location.href = "../login.html";
         return;
     }
@@ -1588,13 +1590,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Fallback to Cloud DB if local fetch failed or not running on http
             if (!data) {
-                const url = typeof getActiveCloudDbUrl === 'function' ? getActiveCloudDbUrl() : (typeof CLOUD_DB_URL !== 'undefined' ? CLOUD_DB_URL : "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb");
-                const response = await fetch(url, { cache: "no-store", headers: { 'Accept': 'application/json' } });
-                if (!response.ok) {
-                    throw new Error("HTTP error " + response.status);
+                if (typeof fetchCloudDbJson === "function") {
+                    const cloudRes = await fetchCloudDbJson();
+                    if (cloudRes && cloudRes.data) {
+                        data = cloudRes.data;
+                        connectedMode = "Bulut Veritabanı (JSONBlob)";
+                    } else if (typeof putCloudDbJson === "function" && typeof getFullLocalDatabaseSnapshot === "function") {
+                        const created = await putCloudDbJson(getFullLocalDatabaseSnapshot());
+                        if (created) {
+                            data = getFullLocalDatabaseSnapshot();
+                            connectedMode = "Bulut Veritabanı (Yeni Senkronize)";
+                        }
+                    }
                 }
-                data = await response.json();
-                connectedMode = "Bulut Veritabanı (JSONBlob)";
+                if (!data) {
+                    throw new Error("Bulut veritabanına erişilemedi.");
+                }
             }
 
             if (data) {

@@ -91,34 +91,113 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 500); // Wait half a second for dramatic effect
     });
 
+    const readActiveSession = () => {
+        if (typeof getCurrentUser === 'function') {
+            return getCurrentUser();
+        }
+        try {
+            const raw = localStorage.getItem("dernek_session") || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("dernek_session") : null);
+            return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return null;
+        }
+    };
+
+    const performLogout = (prefix) => {
+        if (typeof clearCurrentUserSession === 'function') {
+            clearCurrentUserSession();
+        } else {
+            try { localStorage.removeItem("dernek_session"); } catch (_) {}
+            try { sessionStorage.removeItem("dernek_session"); } catch (_) {}
+        }
+        window.location.href = `${prefix}index.html`;
+    };
+
     // 2. Sticky Header & Top Bar Logic
     const header = document.getElementById('header');
-    if (header) {
-        // Oturum durumuna göre header butonlarını düzenleyelim
-        const session = localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null;
+    const updateHeaderSessionButtons = () => {
+        if (!header) return;
+        const session = readActiveSession();
         const isSubDir = window.location.pathname.includes('/member/') || window.location.pathname.includes('/admin/');
         const prefix = isSubDir ? '../' : '';
 
         const headerActions = header.querySelector('.header-actions');
         if (headerActions) {
-            if (session) {
-                const dashboardUrl = session.role === 'admin' ? `${prefix}admin/dashboard.html` : `${prefix}member/dashboard.html`;
-                const panelText = session.role === 'admin' ? 'Yönetim Paneli' : 'Üye Paneli';
+            const existingMenuBtn = headerActions.querySelector('.mobile-menu-btn');
+            const menuIconClass = (existingMenuBtn && existingMenuBtn.querySelector('i')) ? existingMenuBtn.querySelector('i').className : 'fa-solid fa-bars';
+            if (session && session.email) {
+                const isAdmin = String(session.role || '').toLowerCase() === 'admin';
+                const dashboardUrl = isAdmin ? `${prefix}admin/dashboard.html` : `${prefix}member/dashboard.html`;
+                const panelText = isAdmin ? 'Yönetim Paneli' : 'Üye Paneli';
                 headerActions.innerHTML = `
                     <a href="${prefix}bagis-yap.html" class="btn btn-secondary"><i class="fa-solid fa-heart"></i> Bağış Yap</a>
                     <a href="${dashboardUrl}" class="btn btn-primary"><i class="fa-solid fa-gauge"></i> ${panelText}</a>
                     <button class="btn btn-danger btn-logout-trigger" style="padding: 10px; margin-left: 8px; border-radius: 50%; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; background-color: #ef4444; color: white; border: none; cursor: pointer;" title="Çıkış Yap"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
-                    <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+                    <button class="mobile-menu-btn"><i class="${menuIconClass}"></i></button>
                 `;
             } else {
                 headerActions.innerHTML = `
                     <a href="${prefix}bagis-yap.html" class="btn btn-secondary"><i class="fa-solid fa-heart"></i> Bağış Yap</a>
                     <a href="${prefix}login.html" class="btn btn-secondary" style="margin-right: 8px;"><i class="fa-solid fa-arrow-right-to-bracket"></i> Giriş Yap</a>
                     <a href="${prefix}uyelik.html" class="btn btn-primary">Üye Ol</a>
-                    <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+                    <button class="mobile-menu-btn"><i class="${menuIconClass}"></i></button>
                 `;
             }
         }
+
+        const navMenuEl = document.querySelector('.nav-menu');
+        if (navMenuEl) {
+            let mobileActions = navMenuEl.querySelector('.mobile-nav-actions');
+            if (!mobileActions) {
+                mobileActions = document.createElement('div');
+                mobileActions.className = 'mobile-nav-actions';
+                navMenuEl.appendChild(mobileActions);
+            }
+            if (session && session.email) {
+                const isAdmin = String(session.role || '').toLowerCase() === 'admin';
+                const dashboardUrl = isAdmin ? `${prefix}admin/dashboard.html` : `${prefix}member/dashboard.html`;
+                const panelText = isAdmin ? 'Yönetim Paneli' : 'Üye Paneli';
+                mobileActions.innerHTML = `
+                    <a href="${prefix}bagis-yap.html" class="btn btn-secondary"><i class="fa-solid fa-heart"></i> Bağış Yap</a>
+                    <a href="${dashboardUrl}" class="btn btn-primary"><i class="fa-solid fa-gauge"></i> ${panelText}</a>
+                    <a href="#" class="btn btn-danger btn-logout-trigger-mobile" style="background-color: #ef4444; color: white;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
+                `;
+            } else {
+                mobileActions.innerHTML = `
+                    <a href="${prefix}bagis-yap.html" class="btn btn-secondary"><i class="fa-solid fa-heart"></i> Bağış Yap</a>
+                    <a href="${prefix}login.html" class="btn btn-secondary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Giriş Yap</a>
+                    <a href="${prefix}uyelik.html" class="btn btn-primary">Üye Ol</a>
+                `;
+            }
+        }
+
+        document.querySelectorAll('.btn-logout-trigger, .btn-logout-trigger-mobile').forEach(btn => {
+            btn.onclick = (e) => {
+                e.preventDefault();
+                performLogout(prefix);
+            };
+        });
+
+        const newMobileMenuBtn = document.querySelector('.mobile-menu-btn');
+        if (newMobileMenuBtn && navMenuEl) {
+            newMobileMenuBtn.onclick = () => {
+                navMenuEl.classList.toggle('active');
+                const icon = newMobileMenuBtn.querySelector('i');
+                if (icon) {
+                    if (navMenuEl.classList.contains('active')) {
+                        icon.classList.remove('fa-bars');
+                        icon.classList.add('fa-xmark');
+                    } else {
+                        icon.classList.remove('fa-xmark');
+                        icon.classList.add('fa-bars');
+                    }
+                }
+            };
+        }
+    };
+
+    if (header) {
+        updateHeaderSessionButtons();
 
         // Create and prepend top bar
         const topBar = document.createElement('div');
@@ -205,59 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Listen for scroll events
     window.addEventListener('scroll', handleScroll);
 
-    // 3. Mobile Menu Toggle
-    const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
-    const navMenu = document.querySelector('.nav-menu');
-    const session = localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null;
-    const isSubDir = window.location.pathname.includes('/member/') || window.location.pathname.includes('/admin/');
-    const prefix = isSubDir ? '../' : '';
-    
-    if (mobileMenuBtn) {
-        // Inject mobile action buttons dynamically
-        if (navMenu && !navMenu.querySelector('.mobile-nav-actions')) {
-            const mobileActions = document.createElement('div');
-            mobileActions.className = 'mobile-nav-actions';
-            if (session) {
-                const dashboardUrl = session.role === 'admin' ? `${prefix}admin/dashboard.html` : `${prefix}member/dashboard.html`;
-                const panelText = session.role === 'admin' ? 'Yönetim Paneli' : 'Üye Paneli';
-                mobileActions.innerHTML = `
-                    <a href="${prefix}bagis-yap.html" class="btn btn-secondary"><i class="fa-solid fa-heart"></i> Bağış Yap</a>
-                    <a href="${dashboardUrl}" class="btn btn-primary"><i class="fa-solid fa-gauge"></i> ${panelText}</a>
-                    <a href="#" class="btn btn-danger btn-logout-trigger-mobile" style="background-color: #ef4444; color: white;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
-                `;
-            } else {
-                mobileActions.innerHTML = `
-                    <a href="${prefix}bagis-yap.html" class="btn btn-secondary"><i class="fa-solid fa-heart"></i> Bağış Yap</a>
-                    <a href="${prefix}login.html" class="btn btn-secondary"><i class="fa-solid fa-arrow-right-to-bracket"></i> Giriş Yap</a>
-                    <a href="${prefix}uyelik.html" class="btn btn-primary">Üye Ol</a>
-                `;
-            }
-            navMenu.appendChild(mobileActions);
-        }
-
-        // Attach logout trigger event listener
-        document.querySelectorAll('.btn-logout-trigger, .btn-logout-trigger-mobile').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                localStorage.removeItem("dernek_session");
-                window.location.href = `${prefix}index.html`;
-            });
-        });
-
-        mobileMenuBtn.addEventListener('click', () => {
-            navMenu.classList.toggle('active');
-            
-            // Toggle icon between bars and times (close)
-            const icon = mobileMenuBtn.querySelector('i');
-            if (navMenu.classList.contains('active')) {
-                icon.classList.remove('fa-bars');
-                icon.classList.add('fa-xmark');
-            } else {
-                icon.classList.remove('fa-xmark');
-                icon.classList.add('fa-bars');
-            }
-        });
-    }
+    // 3. Mobile Menu Toggle (delegated via updateHeaderSessionButtons)
 
     // 3.5. Dropdown Toggle Logic for Mobile
     const dropdownToggles = document.querySelectorAll('.dropdown-toggle');
@@ -482,14 +509,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!newsDetailContent || !pageId) return;
 
         const targetIdSet = new Set([pageId, ...(Array.isArray(extraTargetIds) ? extraTargetIds : [])].filter(Boolean));
-        let currentUser = null;
-        try {
-            currentUser = localStorage.getItem('dernek_session') ? JSON.parse(localStorage.getItem('dernek_session')) : null;
-        } catch (_) {
-            currentUser = null;
-        }
+        const currentUser = readActiveSession();
         const currentUserEmail = currentUser && currentUser.email ? String(currentUser.email).trim().toLowerCase() : '';
-        const userKey = currentUser ? `${currentUser.role}:${currentUserEmail}` : 'guest';
+        const normalizedRole = currentUser && currentUser.email
+            ? (currentUser.role ? String(currentUser.role).toLowerCase() : (currentUserEmail === 'admin@dernek.org.tr' ? 'admin' : 'member'))
+            : '';
+        const userKey = currentUserEmail ? `${normalizedRole}:${currentUserEmail}` : 'guest';
 
         const buildCommentsListData = () => {
             const comments = JSON.parse(localStorage.getItem('comments') || '[]');
@@ -559,8 +584,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const prefix = isSubDir ? '../' : '';
             let formHtml = '';
 
-            if (currentUser && (currentUser.role === 'member' || currentUser.role === 'admin')) {
-                const adminNotice = currentUser.role === 'admin'
+            if (currentUser && currentUserEmail) {
+                const adminNotice = normalizedRole === 'admin'
                     ? `<div style="background-color: rgba(0, 92, 230, 0.05); border: 1px solid rgba(0, 92, 230, 0.2); padding: 12px 14px; border-radius: 10px; font-size: 0.86rem; color: var(--text-main);">
                         <i class="fa-solid fa-shield-halved" style="color: var(--primary); margin-right: 6px;"></i> Yönetici olarak giriş yaptınız. Bekleyen üye yorumlarını onaylamak için <a href="${prefix}admin/dashboard.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Yönetim Paneline</a> gidebilirsiniz.
                        </div>`
@@ -571,24 +596,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     <form id="commentSubmitForm" class="mobile-friendly-comment-form" style="margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
                         <h4 style="font-size: 1.1rem; color: var(--text-main); font-family: var(--font-heading); margin-bottom: 2px;">Bir Yorum Bırakın</h4>
                         <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 2px;">
-                            <span><i class="fa-solid fa-user"></i> Yazan: <strong>${escapeCommentHtml(currentUser.fullName)}</strong></span>
+                            <span><i class="fa-solid fa-user"></i> Yazan: <strong>${escapeCommentHtml(currentUser.fullName || 'Üye')}</strong></span>
                         </div>
                         <div style="position: relative;">
                             <textarea id="commentText" class="form-control" rows="3" placeholder="Yorumunuzu buraya yazın..." style="padding: 14px; border-radius: 12px; font-size: 16px; line-height: 1.5; width: 100%; min-height: 96px; resize: vertical;" required></textarea>
                         </div>
+                        <button type="submit" id="commentSubmitBtn" class="btn btn-primary comment-submit-btn" style="align-self: flex-start; min-height: 48px; padding: 12px 24px; font-size: 1rem; touch-action: manipulation; -webkit-appearance: none; cursor: pointer;"><i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Yorum Gönder</button>
                         <div id="commentAlert" role="status" aria-live="polite" style="display: none; padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; background-color: #d1e7dd; color: #0f5132; border: 1px solid #badbcc;"></div>
-                        <button type="submit" id="commentSubmitBtn" class="btn btn-primary comment-submit-btn" style="align-self: flex-start; min-height: 48px; padding: 12px 24px; font-size: 1rem; touch-action: manipulation;"><i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Yorum Gönder</button>
                     </form>
                 `;
             } else {
-                const currentPath = (window.location.pathname.split('/').pop() || 'index.html') + (window.location.search || '') + '#yorumlar';
+                const cleanCurrentFile = window.location.pathname.replace(/\/+$/, '').split('/').pop() || 'index.html';
+                const currentPath = cleanCurrentFile + (window.location.search || '') + '#yorumlar';
                 const loginHref = `${prefix}login.html?redirect=${encodeURIComponent(currentPath)}`;
+                const registerHref = `${prefix}uyelik.html?redirect=${encodeURIComponent(currentPath)}`;
                 formHtml = `
                     <div style="background-color: var(--bg-color); border: 1px solid var(--border-color); padding: 20px 16px; border-radius: 14px; margin-top: 24px; text-align: center; font-size: 0.95rem; color: var(--text-muted);">
                         <p style="margin: 0 0 14px 0; color: var(--text-main); font-weight: 500;"><i class="fa-solid fa-lock" style="color: var(--primary); margin-right: 6px;"></i> Yorum yapabilmek için üye girişi yapmanız gerekmektedir.</p>
                         <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
                             <a href="${loginHref}" class="btn btn-primary" style="min-height: 44px; padding: 10px 20px; font-size: 0.92rem;"><i class="fa-solid fa-arrow-right-to-bracket"></i> Giriş Yap</a>
-                            <a href="${prefix}uyelik.html" class="btn btn-outline" style="min-height: 44px; padding: 10px 20px; font-size: 0.92rem;"><i class="fa-solid fa-user-plus"></i> Üye Ol</a>
+                            <a href="${registerHref}" class="btn btn-outline" style="min-height: 44px; padding: 10px 20px; font-size: 0.92rem;"><i class="fa-solid fa-user-plus"></i> Üye Ol</a>
                         </div>
                     </div>
                 `;
@@ -607,7 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const form = commentsWrapper.querySelector('#commentSubmitForm');
             if (form) {
-                form.addEventListener('submit', async (e) => {
+                form.addEventListener('submit', (e) => {
                     e.preventDefault();
                     const textarea = commentsWrapper.querySelector('#commentText');
                     const submitBtn = commentsWrapper.querySelector('#commentSubmitBtn');
@@ -615,38 +642,35 @@ document.addEventListener('DOMContentLoaded', () => {
                     const text = textarea ? textarea.value.trim() : '';
                     if (!text) return;
 
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Gönderiliyor...';
-                    }
+                    const activeUser = readActiveSession() || currentUser;
+                    if (!activeUser || !activeUser.email) return;
 
-                    const isAutoApproved = currentUser.role === 'admin';
+                    const isAutoApproved = String(activeUser.role || '').toLowerCase() === 'admin';
                     const newComment = {
                         id: 'comm-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                         targetId: pageId,
-                        authorName: currentUser.fullName,
-                        authorEmail: currentUser.email,
+                        authorName: activeUser.fullName || 'Üye',
+                        authorEmail: activeUser.email,
                         content: text,
                         date: new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
                         status: isAutoApproved ? 'approved' : 'pending'
                     };
 
+                    // Önce yerel hafızaya anında kaydet ve arayüzü hemen güncelle (mobilde ağ gecikmesi yüzünden takılma olmasın)
                     try {
-                        if (typeof addCommentToServer === 'function') {
-                            await addCommentToServer(newComment);
-                        } else {
-                            const allComments = JSON.parse(localStorage.getItem('comments') || '[]');
+                        const allComments = JSON.parse(localStorage.getItem('comments') || '[]');
+                        if (!allComments.some(c => c && c.id === newComment.id)) {
                             allComments.push(newComment);
                             localStorage.setItem('comments', JSON.stringify(allComments));
-                            if (typeof uploadDataToCloud === 'function') {
-                                await uploadDataToCloud();
-                            }
                         }
-                    } catch (err) {
-                        console.error("Error saving comment:", err);
+                    } catch (storageErr) {
+                        console.error("Local comment save error:", storageErr);
                     }
 
-                    if (textarea) textarea.value = '';
+                    if (textarea) {
+                        textarea.value = '';
+                        textarea.blur();
+                    }
                     const updated = buildCommentsListData();
                     const listEl = commentsWrapper.querySelector('.comments-list-wrapper');
                     const badgeEl = commentsWrapper.querySelector('.comments-count-badge');
@@ -661,8 +685,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Yorum Gönder';
+                        submitBtn.disabled = true;
+                        setTimeout(() => {
+                            submitBtn.disabled = false;
+                        }, 600);
+                    }
+
+                    // Arka planda sunucuya / bulut veritabanına senkronize et
+                    if (typeof addCommentToServer === 'function') {
+                        addCommentToServer(newComment).catch(err => console.error("Error syncing comment:", err));
+                    } else if (typeof uploadDataToCloud === 'function') {
+                        uploadDataToCloud().catch(err => console.error("Error uploading comment:", err));
                     }
                 });
             }
@@ -1130,6 +1163,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bulut verisi senkronize olduğunda arayüzü otomatik güncelle
     window.addEventListener('cloudDataSynced', () => {
         window.initDynamicContent();
+    });
+
+    // Mobil Safari / Chrome Geri-İleri önbelleğinden (bfcache) dönüldüğünde oturum durumunu ve yorum formunu anında yenile
+    window.addEventListener('pageshow', () => {
+        updateHeaderSessionButtons();
+        window.initDynamicContent();
+        if (typeof window.renderDynamicNewsDetail === 'function') {
+            window.renderDynamicNewsDetail();
+        }
+    });
+
+    window.addEventListener('storage', (e) => {
+        if (!e.key || e.key === 'dernek_session' || e.key === 'comments') {
+            updateHeaderSessionButtons();
+            window.initDynamicContent();
+            if (typeof window.renderDynamicNewsDetail === 'function') {
+                window.renderDynamicNewsDetail();
+            }
+        }
     });
 
     // 13. Haber Resimleri Lightbox (Tıklayınca Büyütme)

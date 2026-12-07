@@ -11,12 +11,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 1. Yetki ve Oturum Kontrolü
     let session = null;
-    try {
-        session = localStorage.getItem("dernek_session") ? JSON.parse(localStorage.getItem("dernek_session")) : null;
-    } catch (_) {
-        session = null;
+    if (typeof getCurrentUser === "function") {
+        session = getCurrentUser();
+    } else {
+        try {
+            const raw = localStorage.getItem("dernek_session") || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("dernek_session") : null);
+            session = raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            session = null;
+        }
     }
-    if (!session || session.role !== "member") {
+    if (!session || !session.email || (session.role && String(session.role).toLowerCase() !== "member")) {
         window.location.href = "../login.html";
         return;
     }
@@ -206,21 +211,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Yorum gönderme formlarına listener ekle (hem buton tıklaması hem mobil klavye Gönder/Enter tuşu çalışır)
         document.querySelectorAll(".ann-comment-form").forEach(formEl => {
-            formEl.addEventListener("submit", async (e) => {
+            formEl.addEventListener("submit", (e) => {
                 e.preventDefault();
                 const annId = formEl.getAttribute("data-ann-id");
                 const commentInput = document.getElementById(`input-ann-comment-${annId}`);
-                const submitBtn = formEl.querySelector(".btn-submit-ann-comment");
                 const text = commentInput ? commentInput.value.trim() : "";
                 
                 if (!text) return;
-
-                if (submitBtn) submitBtn.disabled = true;
                 
                 const newComment = {
                     id: "comm-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
                     targetId: annId,
-                    authorName: currentUser.fullName,
+                    authorName: currentUser.fullName || "Üye",
                     authorEmail: currentUser.email,
                     content: text,
                     date: new Date().toLocaleString("tr-TR", { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
@@ -228,22 +230,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 };
 
                 try {
-                    if (typeof addCommentToServer === "function") {
-                        await addCommentToServer(newComment);
-                    } else {
-                        const allComments = JSON.parse(localStorage.getItem("comments") || "[]");
+                    const allComments = JSON.parse(localStorage.getItem("comments") || "[]");
+                    if (!allComments.some(c => c && c.id === newComment.id)) {
                         allComments.push(newComment);
                         localStorage.setItem("comments", JSON.stringify(allComments));
-                        if (typeof uploadDataToCloud === "function") {
-                            await uploadDataToCloud();
-                        }
                     }
                 } catch (err) {
-                    console.error("Comment submit error:", err);
+                    console.error("Local comment save error:", err);
                 }
 
-                if (commentInput) commentInput.value = "";
-                if (submitBtn) submitBtn.disabled = false;
+                if (commentInput) {
+                    commentInput.value = "";
+                    commentInput.blur();
+                }
                 
                 renderAnnouncements();
                 const alertDiv = document.getElementById(`alert-ann-comment-${annId}`);
@@ -252,6 +251,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     setTimeout(() => {
                         alertDiv.style.display = "none";
                     }, 5000);
+                }
+
+                if (typeof addCommentToServer === "function") {
+                    addCommentToServer(newComment).catch(err => console.error("Comment sync error:", err));
+                } else if (typeof uploadDataToCloud === "function") {
+                    uploadDataToCloud().catch(err => console.error("Comment upload error:", err));
                 }
             });
         });
@@ -381,7 +386,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (logoutBtn) {
         logoutBtn.addEventListener("click", (e) => {
             e.preventDefault();
-            localStorage.removeItem("dernek_session");
+            if (typeof clearCurrentUserSession === "function") {
+                clearCurrentUserSession();
+            } else {
+                localStorage.removeItem("dernek_session");
+                try { sessionStorage.removeItem("dernek_session"); } catch (_) {}
+            }
             window.location.href = "../index.html";
         });
     }
@@ -393,8 +403,12 @@ document.addEventListener("DOMContentLoaded", () => {
             members = JSON.parse(localStorage.getItem("members") || "[]");
             const updatedCurrentUser = members.find(m => m && normalizeMemberEmail(m.email) === normalizeMemberEmail(session.email));
             if (updatedCurrentUser) {
-                if (updatedCurrentUser.status && updatedCurrentUser.status !== "approved") {
-                    localStorage.removeItem("dernek_session");
+                if (updatedCurrentUser.status === "rejected") {
+                    if (typeof clearCurrentUserSession === "function") {
+                        clearCurrentUserSession();
+                    } else {
+                        localStorage.removeItem("dernek_session");
+                    }
                     window.location.href = "../login.html";
                     return;
                 }

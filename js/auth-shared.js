@@ -521,6 +521,7 @@ const DEFAULT_INSTAGRAM_POSTS = [
 
 // === VERITABANI FONKSIYONLARI BASLANGICI ===
 const ADMIN_PW_RESET_VERSION = "reset-20261206-1";
+const DEAD_CLOUD_BLOB_ID = "019f9360-3666-7b72-b82e-19765739eaeb";
 const REMOVED_TEST_IDS = new Set([
     "ann-engelliler-gunu-deneme",
     "ann-deneme-haber-4-aralik",
@@ -538,7 +539,7 @@ function isMobileClient() {
     return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || "");
 }
 
-function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
     if (typeof AbortController === "undefined") {
         return fetch(url, options);
     }
@@ -561,10 +562,24 @@ function safeSetStorage(key, value) {
     }
 }
 
+function normalizeCloudUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed || trimmed.includes(DEAD_CLOUD_BLOB_ID)) return "";
+    if (trimmed.startsWith("/api/jsonBlob/")) {
+        return "https://jsonblob.com" + trimmed;
+    }
+    if (/^https?:\/\/jsonblob\.com\/api\/jsonBlob\//i.test(trimmed)) {
+        return trimmed.replace(/^http:\/\//i, "https://");
+    }
+    return "";
+}
+
 function mergeMembersWithDefaults(incomingList, baseList) {
     const deletedEmails = new Set(
         JSON.parse(localStorage.getItem("deleted_member_emails") || "[]").map(normalizeEmail)
     );
+    const unsyncedMembers = JSON.parse(localStorage.getItem("unsynced_members") || "[]");
     const map = new Map();
     const statusPriority = { approved: 3, pending: 2, rejected: 1 };
 
@@ -578,7 +593,9 @@ function mergeMembersWithDefaults(incomingList, baseList) {
         } else {
             const existingPrio = statusPriority[existing.status] || 0;
             const incomingPrio = statusPriority[m.status] || 0;
-            const resolvedStatus = incomingPrio >= existingPrio ? (m.status || existing.status) : existing.status;
+            const resolvedStatus = (m.status === "rejected" || existing.status === "rejected")
+                ? "rejected"
+                : (incomingPrio >= existingPrio ? (m.status || existing.status) : existing.status);
             map.set(key, {
                 ...existing,
                 ...m,
@@ -592,6 +609,7 @@ function mergeMembersWithDefaults(incomingList, baseList) {
     (Array.isArray(DEFAULT_MEMBERS) ? DEFAULT_MEMBERS : []).forEach(addMember);
     (Array.isArray(baseList) ? baseList : []).forEach(addMember);
     (Array.isArray(incomingList) ? incomingList : []).forEach(addMember);
+    (Array.isArray(unsyncedMembers) ? unsyncedMembers : []).forEach(addMember);
 
     return Array.from(map.values());
 }
@@ -664,7 +682,6 @@ function mergeAnnouncementsWithDefaults(incomingList) {
         }
         return item;
     });
-    // Varsayılan listede olup mevcut listede eksik olan (ve silinmemiş) haberleri de ekle
     DEFAULT_ANNOUNCEMENTS.forEach(def => {
         if (deletedIds.has(def.id)) return;
         const exists = merged.some(m => m.id === def.id || m.title === def.title);
@@ -672,7 +689,6 @@ function mergeAnnouncementsWithDefaults(incomingList) {
             merged.push(def);
         }
     });
-    // Tarihe göre en yeniden en eskiye sırala
     merged.sort((a, b) => {
         const dateCmp = (b.date || "").localeCompare(a.date || "");
         if (dateCmp !== 0) return dateCmp;
@@ -730,6 +746,17 @@ function mergeSlidesWithDefaults(incomingSlides) {
 
 // LocalStorage başlatma fonksiyonu
 function initializeDatabase() {
+    // Bozuk/eski göreceli active_cloud_db_url varsa düzelt veya temizle
+    const savedCloudUrl = localStorage.getItem("active_cloud_db_url");
+    if (savedCloudUrl) {
+        const cleanUrl = normalizeCloudUrl(savedCloudUrl);
+        if (cleanUrl) {
+            safeSetStorage("active_cloud_db_url", cleanUrl);
+        } else {
+            localStorage.removeItem("active_cloud_db_url");
+        }
+    }
+
     if (localStorage.getItem("admin_pw_reset_ver") !== ADMIN_PW_RESET_VERSION) {
         safeSetStorage("admin_password", DEFAULT_ADMIN_PASSWORD);
         safeSetStorage("admin_pw_reset_ver", ADMIN_PW_RESET_VERSION);
@@ -749,7 +776,6 @@ function initializeDatabase() {
         safeSetStorage("dernek_initialized_cloud", "true");
         safeSetStorage("dernek_db_version", DB_VERSION);
     } else if (storedVersion !== DB_VERSION && !isDirty) {
-        // Yeni sürüm deploy edildiğinde güncel varsayılan verileri yükle ama yerel özel veya güncellenmiş verileri de koru
         const localAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
         const updatedLocalMap = new Map(
             localAnns.filter(a => a && a.updatedViaAdmin && a.id).map(a => [a.id, a])
@@ -775,7 +801,6 @@ function initializeDatabase() {
         safeSetStorage("projects", JSON.stringify(DEFAULT_PROJECTS));
         safeSetStorage("dernek_db_version", DB_VERSION);
     } else {
-        // Önceki haberlerin resimleri, üyeler veya yorumlar eksikse varsayılanlarla tamamla
         const currentAnns = JSON.parse(localStorage.getItem("announcements") || "[]");
         safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(currentAnns)));
         const currentSlides = JSON.parse(localStorage.getItem("slider_items") || "[]");
@@ -791,51 +816,44 @@ function initializeDatabase() {
 const CLOUD_DB_URL = "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb";
 
 function getActiveCloudDbUrl() {
-    return localStorage.getItem("active_cloud_db_url") || CLOUD_DB_URL;
+    const primary = normalizeCloudUrl(CLOUD_DB_URL);
+    if (primary) return primary;
+    const custom = normalizeCloudUrl(localStorage.getItem("active_cloud_db_url") || "");
+    return custom || "";
 }
 
 async function fetchCloudDbJson() {
-    const candidates = [CLOUD_DB_URL];
-    const customUrl = localStorage.getItem("active_cloud_db_url");
-    if (customUrl && customUrl !== CLOUD_DB_URL) {
-        candidates.push(customUrl);
-    }
+    const candidates = [];
+    const primary = normalizeCloudUrl(CLOUD_DB_URL);
+    const custom = normalizeCloudUrl(localStorage.getItem("active_cloud_db_url") || "");
+    if (primary) candidates.push(primary);
+    if (custom && custom !== primary) candidates.push(custom);
+
     for (const url of candidates) {
         try {
             const res = await fetchWithTimeout(url, {
                 method: "GET",
                 cache: "no-store",
                 headers: { "Accept": "application/json" }
-            }, 7000);
+            }, 4500);
             if (res.ok) {
-                if (url === CLOUD_DB_URL && customUrl && customUrl !== CLOUD_DB_URL) {
+                if (primary && url === primary && custom && custom !== primary) {
                     localStorage.removeItem("active_cloud_db_url");
                 }
                 const data = await res.json();
                 if (data && typeof data === "object") {
                     return { url, data };
                 }
+            } else if (res.status === 404 && url === custom) {
+                localStorage.removeItem("active_cloud_db_url");
             }
         } catch (_) {}
     }
     return null;
 }
 
-async function putCloudDbJson(payload, preferredUrl) {
-    const targetUrl = preferredUrl || getActiveCloudDbUrl();
-    const res = await fetchWithTimeout(targetUrl, {
-        method: "PUT",
-        cache: "no-store",
-        headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-        },
-        body: JSON.stringify(payload)
-    }, 8000);
-    if (res.ok) {
-        return true;
-    }
-    if (res.status === 404) {
+async function createNewCloudBlob(payload) {
+    try {
         const createRes = await fetchWithTimeout("https://jsonblob.com/api/jsonBlob", {
             method: "POST",
             headers: {
@@ -843,20 +861,81 @@ async function putCloudDbJson(payload, preferredUrl) {
                 "Accept": "application/json"
             },
             body: JSON.stringify(payload)
-        }, 8000);
+        }, 5000);
         if (createRes.ok) {
+            const blobId = createRes.headers.get("X-jsonblob-id") || createRes.headers.get("x-jsonblob-id");
             const loc = createRes.headers.get("Location") || createRes.headers.get("location");
-            if (loc) {
-                const httpsLoc = loc.replace(/^http:\/\//i, "https://");
-                safeSetStorage("active_cloud_db_url", httpsLoc);
+            let finalUrl = "";
+            if (blobId) {
+                finalUrl = "https://jsonblob.com/api/jsonBlob/" + blobId.trim();
+            } else if (loc) {
+                finalUrl = normalizeCloudUrl(loc);
+            }
+            if (finalUrl) {
+                safeSetStorage("active_cloud_db_url", finalUrl);
                 return true;
             }
         }
-    }
+    } catch (_) {}
     return false;
 }
 
+async function putCloudDbJson(payload, preferredUrl) {
+    const targetUrl = normalizeCloudUrl(preferredUrl || "") || getActiveCloudDbUrl();
+    if (!targetUrl) {
+        return await createNewCloudBlob(payload);
+    }
+    try {
+        const res = await fetchWithTimeout(targetUrl, {
+            method: "PUT",
+            cache: "no-store",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+        }, 5000);
+        if (res.ok) {
+            return true;
+        }
+        if (res.status === 404) {
+            return await createNewCloudBlob(payload);
+        }
+    } catch (_) {}
+    return false;
+}
+
+async function tryPhpApiRequest(action, method = "GET", bodyObj = null, timeoutMs = 3500) {
+    if (typeof window !== "undefined" && window.__phpApiUnavailable) return null;
+    if (typeof window === "undefined" || !window.location.protocol.startsWith("http")) return null;
+    const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
+    const phpUrl = (isSubdir ? "../" : "") + "api.php?action=" + encodeURIComponent(action);
+    try {
+        const opts = { method, cache: "no-store" };
+        if (bodyObj !== null) {
+            opts.headers = { "Content-Type": "application/json" };
+            opts.body = JSON.stringify(bodyObj);
+        }
+        const res = await fetchWithTimeout(phpUrl, opts, timeoutMs);
+        const ct = (res.headers.get("content-type") || "").toLowerCase();
+        if (ct.includes("httpd-php") || ct.includes("text/plain") || ct.includes("octet-stream") || res.status === 404 || res.status === 405) {
+            window.__phpApiUnavailable = true;
+            return null;
+        }
+        if (res.ok && ct.includes("application/json")) {
+            return await res.json();
+        }
+    } catch (_) {}
+    return null;
+}
+
 async function flushUnsyncedItems() {
+    const unsyncedMembers = JSON.parse(localStorage.getItem("unsynced_members") || "[]");
+    if (Array.isArray(unsyncedMembers) && unsyncedMembers.length > 0) {
+        for (const mem of unsyncedMembers) {
+            await registerMemberOnServer(mem, true);
+        }
+    }
     const unsyncedComments = JSON.parse(localStorage.getItem("unsynced_comments") || "[]");
     if (Array.isArray(unsyncedComments) && unsyncedComments.length > 0) {
         for (const comm of unsyncedComments) {
@@ -871,7 +950,6 @@ async function syncDataFromServer(forcePull = false) {
         await flushUnsyncedItems().catch(() => {});
 
         if (!forcePull && localStorage.getItem("db_dirty") === "true") {
-            console.log("Yerelde kaydedilmemiş değişiklikler var. Sunucu verisiyle ezme engellendi. Yeniden kaydedilmeye çalışılıyor...");
             const success = await uploadDataToCloud();
             if (success) {
                 localStorage.removeItem("db_dirty");
@@ -882,7 +960,6 @@ async function syncDataFromServer(forcePull = false) {
         const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
         const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
 
-        // 1. Try local Node.js server ONLY on desktop / localhost (never hang mobile browsers on localhost:3000)
         const nodeStatusCandidates = [];
         if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
             nodeStatusCandidates.push((isSubdir ? "../" : "") + "api/status");
@@ -919,30 +996,16 @@ async function syncDataFromServer(forcePull = false) {
             return;
         }
 
-        if (window.location.protocol.startsWith('http')) {
-            const localApiUrl = (isSubdir ? "../" : "") + "api.php?action=get_data";
-            try {
-                const res = await fetchWithTimeout(localApiUrl, { cache: "no-store" }, 4000);
-                const ct = res.headers.get("content-type") || "";
-                if (res.ok && ct.includes("application/json")) {
-                    const data = await res.json();
-                    if (data && (data.members || data.announcements)) {
-                        saveLocalData(data, true);
-                        console.log("Yerel PHP veritabanı başarıyla yerel tarayıcı ile senkronize edildi.");
-                        triggerContentUpdate();
-                        return;
-                    }
-                }
-            } catch (localErr) {
-                console.log("Yerel PHP API aktif değil veya erişilemedi.");
-            }
+        const phpData = await tryPhpApiRequest("get_data", "GET", null, 3500);
+        if (phpData && (phpData.members || phpData.announcements)) {
+            saveLocalData(phpData, true);
+            triggerContentUpdate();
+            return;
         }
 
-        // 2. Fallback to Cloud JSONBlob DB
         const cloudResult = await fetchCloudDbJson();
         if (cloudResult && cloudResult.data && (cloudResult.data.members || cloudResult.data.announcements || cloudResult.data.comments)) {
             saveLocalData(cloudResult.data, true);
-            console.log("Bulut veritabanı başarıyla yerel tarayıcı ile senkronize edildi.");
             triggerContentUpdate();
         }
     } catch (e) {
@@ -952,6 +1015,10 @@ async function syncDataFromServer(forcePull = false) {
 
 function saveLocalData(data, mergeUserLists = false) {
     if (!data) return;
+    if (data.cloud_db_url) {
+        const cleanCloud = normalizeCloudUrl(data.cloud_db_url);
+        if (cleanCloud) safeSetStorage("active_cloud_db_url", cleanCloud);
+    }
     if (Array.isArray(data.deleted_announcement_ids)) {
         const localDel = JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]");
         safeSetStorage("deleted_announcement_ids", JSON.stringify([...new Set([...localDel, ...data.deleted_announcement_ids])]));
@@ -1006,6 +1073,7 @@ function getFullLocalDatabaseSnapshot() {
         deleted_slide_ids: JSON.parse(localStorage.getItem("deleted_slide_ids") || "[]"),
         deleted_comment_ids: JSON.parse(localStorage.getItem("deleted_comment_ids") || "[]"),
         deleted_member_emails: JSON.parse(localStorage.getItem("deleted_member_emails") || "[]"),
+        cloud_db_url: getActiveCloudDbUrl(),
         admin_password: localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD,
         admin_pw_reset_ver: ADMIN_PW_RESET_VERSION
     };
@@ -1038,14 +1106,13 @@ async function addCommentToServer(newComment, isRetry = false) {
     const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
     const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
 
-    // 1. Yerel Node.js sunucusu
     if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
         try {
             const res = await fetchWithTimeout((isSubdir ? "../" : "") + "api/add-comment", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(newComment)
-            }, 5000);
+            }, 4000);
             if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
                 const resData = await res.json();
                 if (resData && resData.success) {
@@ -1061,27 +1128,12 @@ async function addCommentToServer(newComment, isRetry = false) {
         } catch (_) {}
     }
 
-    // 2. PHP API
-    if (window.location.protocol.startsWith("http")) {
-        try {
-            const phpUrl = (isSubdir ? "../" : "") + "api.php?action=add_comment";
-            const res = await fetchWithTimeout(phpUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newComment)
-            }, 5000);
-            const ct = res.headers.get("content-type") || "";
-            if (res.ok && ct.includes("application/json")) {
-                const resData = await res.json();
-                if (resData && resData.success) {
-                    markSynced();
-                    return true;
-                }
-            }
-        } catch (_) {}
+    const phpRes = await tryPhpApiRequest("add_comment", "POST", newComment, 3500);
+    if (phpRes && phpRes.success) {
+        markSynced();
+        return true;
     }
 
-    // 3. Bulut Veritabanı (Oku-Birleştir-Kaydet)
     try {
         const cloudRes = await fetchCloudDbJson();
         const baseData = (cloudRes && cloudRes.data) ? cloudRes.data : getFullLocalDatabaseSnapshot();
@@ -1104,8 +1156,30 @@ async function addCommentToServer(newComment, isRetry = false) {
 }
 
 // Yeni üye kaydını diğer verileri ezmeden sunucuya/buluta ekler
-async function registerMemberOnServer(newMember) {
+async function registerMemberOnServer(newMember, isRetry = false) {
     if (!newMember || !newMember.email) return false;
+
+    const normEmail = normalizeEmail(newMember.email);
+    const localMembers = JSON.parse(localStorage.getItem("members") || "[]");
+    if (!localMembers.some(m => m && normalizeEmail(m.email) === normEmail)) {
+        localMembers.push(newMember);
+        safeSetStorage("members", JSON.stringify(localMembers));
+    }
+
+    if (!isRetry) {
+        const unsynced = JSON.parse(localStorage.getItem("unsynced_members") || "[]");
+        if (!unsynced.some(m => m && normalizeEmail(m.email) === normEmail)) {
+            unsynced.push(newMember);
+            safeSetStorage("unsynced_members", JSON.stringify(unsynced));
+        }
+    }
+
+    const markMemberSynced = () => {
+        const unsynced = JSON.parse(localStorage.getItem("unsynced_members") || "[]");
+        const remaining = unsynced.filter(m => m && normalizeEmail(m.email) !== normEmail);
+        safeSetStorage("unsynced_members", JSON.stringify(remaining));
+    };
+
     const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
     const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
 
@@ -1115,44 +1189,40 @@ async function registerMemberOnServer(newMember) {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(newMember)
-            }, 5000);
+            }, 4000);
             if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
                 const resData = await res.json();
-                if (resData && resData.success) return true;
+                if (resData && resData.success) {
+                    markMemberSynced();
+                    return true;
+                }
             }
         } catch (_) {}
     }
 
-    if (window.location.protocol.startsWith("http")) {
-        try {
-            const phpUrl = (isSubdir ? "../" : "") + "api.php?action=signup";
-            const res = await fetchWithTimeout(phpUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newMember)
-            }, 5000);
-            const ct = res.headers.get("content-type") || "";
-            if (res.ok && ct.includes("application/json")) {
-                const resData = await res.json();
-                if (resData && resData.success) return true;
-            }
-        } catch (_) {}
+    const phpRes = await tryPhpApiRequest("signup", "POST", newMember, 3500);
+    if (phpRes && phpRes.success) {
+        markMemberSynced();
+        return true;
     }
 
     try {
         const cloudRes = await fetchCloudDbJson();
         const baseData = (cloudRes && cloudRes.data) ? cloudRes.data : getFullLocalDatabaseSnapshot();
         const existingMembers = Array.isArray(baseData.members) ? baseData.members : [];
-        const normEmail = normalizeEmail(newMember.email);
         if (!existingMembers.some(m => m && normalizeEmail(m.email) === normEmail)) {
             existingMembers.push(newMember);
         }
         baseData.members = existingMembers;
-        return await putCloudDbJson(baseData, cloudRes && cloudRes.url);
+        const ok = await putCloudDbJson(baseData, cloudRes && cloudRes.url);
+        if (ok) {
+            markMemberSynced();
+            return true;
+        }
     } catch (err) {
-        console.warn("Üye kaydı buluta gönderilemedi:", err);
-        return false;
+        console.warn("Üye kaydı buluta gönderilemedi, yerel kuyrukta saklandı:", err);
     }
+    return false;
 }
 
 // Talep/öneri mesajını diğer verileri ezmeden sunucuya/buluta ekler
@@ -1167,7 +1237,7 @@ async function addSuggestionToServer(newSuggestion) {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(newSuggestion)
-            }, 5000);
+            }, 4000);
             if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
                 const resData = await res.json();
                 if (resData && resData.success) return true;
@@ -1175,21 +1245,8 @@ async function addSuggestionToServer(newSuggestion) {
         } catch (_) {}
     }
 
-    if (window.location.protocol.startsWith("http")) {
-        try {
-            const phpUrl = (isSubdir ? "../" : "") + "api.php?action=add_suggestion";
-            const res = await fetchWithTimeout(phpUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newSuggestion)
-            }, 5000);
-            const ct = res.headers.get("content-type") || "";
-            if (res.ok && ct.includes("application/json")) {
-                const resData = await res.json();
-                if (resData && resData.success) return true;
-            }
-        } catch (_) {}
-    }
+    const phpRes = await tryPhpApiRequest("add_suggestion", "POST", newSuggestion, 3500);
+    if (phpRes && phpRes.success) return true;
 
     try {
         const cloudRes = await fetchCloudDbJson();
@@ -1207,12 +1264,17 @@ async function addSuggestionToServer(newSuggestion) {
 
 // Yerel hafızadaki güncel verileri Bulut/Yerel Veritabanına yükleme fonksiyonu
 async function uploadDataToCloud() {
+    // Önce varsa aktif bulut URL'sini oluştur/güncelle ki yerel Node sunucusu da js/auth-shared.js içine bu canlı URL'yi gömebilsin
+    let cloudSaved = false;
+    try {
+        cloudSaved = await putCloudDbJson(getFullLocalDatabaseSnapshot());
+    } catch (_) {}
+
     const dataToSave = getFullLocalDatabaseSnapshot();
     try {
         const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
         const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
 
-        // 1. Try Node.js server API first (yalnızca masaüstü / localhost ortamında)
         const nodeSaveCandidates = [];
         if (isLocalNodeOrigin && window.location.protocol.startsWith('http')) {
             nodeSaveCandidates.push((isSubdir ? "../" : "") + "api/save");
@@ -1237,90 +1299,114 @@ async function uploadDataToCloud() {
                         if (resData.version) {
                             safeSetStorage("dernek_db_version", String(resData.version));
                         }
-                        putCloudDbJson(resData.savedData || dataToSave).catch(() => {});
-                        console.log("Tüm değişiklikler yerel Node.js sunucusuna, js/auth-shared.js dosyasına ve buluta kaydedildi.");
                         return { ok: true, mode: "git", gitPush: !!resData.gitPush, gitError: resData.gitError || "" };
                     }
                 }
             } catch (_) {}
         }
 
-        if (window.location.protocol.startsWith('http')) {
-            // 2. Try local PHP api.php
-            const localApiUrl = (isSubdir ? "../" : "") + "api.php?action=save_admin";
-            try {
-                const res = await fetchWithTimeout(localApiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dataToSave)
-                }, 8000);
-                const ct = res.headers.get("content-type") || "";
-                if (res.ok && ct.includes("application/json")) {
-                    const resData = await res.json();
-                    if (resData && resData.success) {
-                        if (resData.savedData) {
-                            saveLocalData(resData.savedData, true);
-                        }
-                        console.log("Tüm değişiklikler yerel PHP veritabanına kaydedildi.");
-                        return { ok: true, mode: "php" };
-                    }
-                }
-            } catch (localErr) {
-                console.log("Yerel PHP API'ye kaydedilemedi, bulut denenecek.");
+        const phpSaveRes = await tryPhpApiRequest("save_admin", "POST", dataToSave, 6000);
+        if (phpSaveRes && phpSaveRes.success) {
+            if (phpSaveRes.savedData) {
+                saveLocalData(phpSaveRes.savedData, true);
             }
+            return { ok: true, mode: "php" };
         }
 
-        // 3. Fallback to Cloud JSONBlob DB
-        const ok = await putCloudDbJson(dataToSave);
-        if (ok) {
-            console.log("Tüm değişiklikler ortak bulut veritabanına kaydedildi.");
+        if (cloudSaved || await putCloudDbJson(dataToSave)) {
             return true;
         }
         throw new Error("Cloud DB PUT failed");
     } catch (e) {
         console.warn("Uzak sunucuya erişilemedi, değişiklikler yerel depoda korundu:", e.message);
-        return false;
+        return cloudSaved;
     }
 }
 
-// Oturum Yönetimi
-function getCurrentUser() {
-    const session = localStorage.getItem("dernek_session");
-    if (!session) return null;
+// Oturum Yönetimi (Mobil uygulama içi tarayıcılar ve Safari için çok katmanlı saklama)
+function setCurrentUserSession(sessionObj) {
+    if (!sessionObj || !sessionObj.email) return null;
+    const normalizedRole = sessionObj.role
+        ? String(sessionObj.role).toLowerCase()
+        : (normalizeEmail(sessionObj.email) === "admin@dernek.org.tr" ? "admin" : "member");
+    const cleanSession = {
+        email: String(sessionObj.email).trim(),
+        role: normalizedRole,
+        fullName: sessionObj.fullName || "Üye",
+        memberNo: sessionObj.memberNo || ""
+    };
+    const serialized = JSON.stringify(cleanSession);
+    safeSetStorage("dernek_session", serialized);
     try {
-        return JSON.parse(session);
+        if (typeof sessionStorage !== "undefined") {
+            sessionStorage.setItem("dernek_session", serialized);
+        }
+    } catch (_) {}
+    if (typeof window !== "undefined") {
+        window.__dernekMemorySession = cleanSession;
+    }
+    return cleanSession;
+}
+
+function clearCurrentUserSession() {
+    try { localStorage.removeItem("dernek_session"); } catch (_) {}
+    try {
+        if (typeof sessionStorage !== "undefined") {
+            sessionStorage.removeItem("dernek_session");
+        }
+    } catch (_) {}
+    if (typeof window !== "undefined") {
+        window.__dernekMemorySession = null;
+    }
+}
+
+function getCurrentUser() {
+    let raw = null;
+    try { raw = localStorage.getItem("dernek_session"); } catch (_) {}
+    if (!raw) {
+        try {
+            if (typeof sessionStorage !== "undefined") {
+                raw = sessionStorage.getItem("dernek_session");
+            }
+        } catch (_) {}
+    }
+    if (!raw) {
+        if (typeof window !== "undefined" && window.__dernekMemorySession) {
+            return window.__dernekMemorySession;
+        }
+        return null;
+    }
+    try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.email) return null;
+        if (!parsed.role) {
+            parsed.role = normalizeEmail(parsed.email) === "admin@dernek.org.tr" ? "admin" : "member";
+        } else {
+            parsed.role = String(parsed.role).toLowerCase();
+        }
+        return parsed;
     } catch (_) {
         return null;
     }
 }
 
-// Giriş Sistemi (Mobil klavye büyük/küçük harf duyarsız ve bulut senkronizasyonlu)
+// Giriş Sistemi (Mobil klavye büyük/küçük harf duyarsız, yeni site üyeleri anında giriş ve yorum iznine sahip)
 async function login(email, password) {
     const normalizedInputEmail = normalizeEmail(email);
     const adminPass = localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD;
     if (normalizedInputEmail === "admin@dernek.org.tr" && password === adminPass) {
-        const session = { email: "admin@dernek.org.tr", role: "admin", fullName: "Sistem Yöneticisi" };
-        localStorage.setItem("dernek_session", JSON.stringify(session));
+        const session = setCurrentUserSession({
+            email: "admin@dernek.org.tr",
+            role: "admin",
+            fullName: "Sistem Yöneticisi"
+        });
         return { success: true, role: "admin", user: session };
     }
 
-    // PHP API aktifse doğrudan sunucudan da doğrula
-    const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
-    if (window.location.protocol.startsWith("http")) {
-        try {
-            const phpRes = await fetchWithTimeout((isSubdir ? "../" : "") + "api.php?action=login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: normalizedInputEmail, password })
-            }, 3500);
-            if (phpRes.ok && (phpRes.headers.get("content-type") || "").includes("application/json")) {
-                const phpData = await phpRes.json();
-                if (phpData && phpData.success && phpData.user) {
-                    localStorage.setItem("dernek_session", JSON.stringify(phpData.user));
-                    return phpData;
-                }
-            }
-        } catch (_) {}
+    const phpData = await tryPhpApiRequest("login", "POST", { email: normalizedInputEmail, password }, 3000);
+    if (phpData && phpData.success && phpData.user) {
+        const session = setCurrentUserSession(phpData.user);
+        return { ...phpData, user: session, role: session.role };
     }
 
     const findMatchingMember = () => {
@@ -1330,30 +1416,38 @@ async function login(email, password) {
 
     let m = findMatchingMember();
 
-    // Telefondan girişte üye yerelde henüz yoksa veya yerelde 'pending' kalmış ama yönetici onaylamışsa güncel bulut verisini çekip tekrar kontrol et
-    if (!m || m.status !== "approved") {
+    // Yerelde bulunamadıysa bulut verisini çekip tekrar kontrol et
+    if (!m) {
         await syncDataFromServer(true);
         m = findMatchingMember();
     }
 
     if (m) {
-        if (m.status !== 'approved') {
-            return { success: false, message: "Üyelik başvurunuz henüz onaylanmamıştır veya reddedilmiştir." };
+        if (m.status === 'rejected') {
+            return { success: false, message: "Üyelik başvurunuz yönetim tarafından reddedilmiştir." };
         }
-        const session = {
+        if (m.status !== 'approved') {
+            m.status = 'approved';
+            const allMembers = JSON.parse(localStorage.getItem("members") || "[]");
+            const idx = allMembers.findIndex(item => item && normalizeEmail(item.email) === normalizedInputEmail);
+            if (idx !== -1) {
+                allMembers[idx].status = 'approved';
+                safeSetStorage("members", JSON.stringify(allMembers));
+            }
+        }
+        const session = setCurrentUserSession({
             email: m.email,
             role: "member",
-            fullName: m.fullName,
-            memberNo: m.memberNo || ''
-        };
-        localStorage.setItem("dernek_session", JSON.stringify(session));
+            fullName: m.fullName || "Üye",
+            memberNo: m.memberNo || ""
+        });
         return { success: true, role: "member", user: session };
     }
     return { success: false, message: "E-posta adresi veya şifre hatalı." };
 }
 
 function logout() {
-    localStorage.removeItem("dernek_session");
+    clearCurrentUserSession();
     const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
     window.location.href = isSubdir ? "../index.html" : "index.html";
 }

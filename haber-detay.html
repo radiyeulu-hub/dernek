@@ -319,8 +319,10 @@
             }
         };
 
+        window.renderDynamicNewsDetail = renderDynamicNewsDetail;
         document.addEventListener('DOMContentLoaded', renderDynamicNewsDetail);
         window.addEventListener('cloudDataSynced', renderDynamicNewsDetail);
+        window.addEventListener('pageshow', renderDynamicNewsDetail);
     </script>
 </body>
 </html>

@@ -210,7 +210,18 @@ const server = http.createServer((req, res) => {
                     return;
                 }
 
-                const functionsSection = fileContent.substring(markerIndex);
+                let functionsSection = fileContent.substring(markerIndex);
+                if (
+                    data.cloud_db_url &&
+                    typeof data.cloud_db_url === 'string' &&
+                    /^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9-]+$/.test(data.cloud_db_url) &&
+                    !data.cloud_db_url.includes('019f9360-3666-7b72-b82e-19765739eaeb')
+                ) {
+                    functionsSection = functionsSection.replace(
+                        /const CLOUD_DB_URL = "https:\/\/jsonblob\.com\/api\/jsonBlob\/[^"]+";/,
+                        `const CLOUD_DB_URL = "${data.cloud_db_url}";`
+                    );
+                }
                 const dbVersion = Date.now().toString(); // New timestamp for database version
 
                 const updatedContent = `// auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı

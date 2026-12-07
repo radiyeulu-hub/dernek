@@ -166,7 +166,7 @@
                                     </div>
                                     <div class="form-group">
                                         <label for="email"><i class="fa-solid fa-envelope input-icon"></i> E-Posta Adresi <span class="required-star">*</span></label>
-                                        <input type="email" id="email" class="form-control" placeholder="eposta@adres.com" required>
+                                        <input type="email" id="email" class="form-control" placeholder="eposta@adres.com" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" inputmode="email" required>
                                         <div class="error-msg" id="emailError">Geçerli bir e-posta adresi girin.</div>
                                     </div>
                                 </div>
@@ -220,24 +220,25 @@
                         <div class="form-success-panel" id="formSuccessPanel">
                             <div class="success-icon-wrapper">
                                 <div class="success-circle">
-                                    <i class="fa-solid fa-clock" style="color: #eab308;"></i>
+                                    <i class="fa-solid fa-circle-check" style="color: #16a34a;"></i>
                                 </div>
                             </div>
-                            <h3>Başvurunuz Başarıyla Alındı!</h3>
-                            <p class="success-p">Engelli Memur & İşçi Derneği üyelik başvurunuz sisteme kaydedilmiştir. Başvurunuz dernek yönetimi tarafından incelenip onaylandıktan sonra belirlediğiniz şifre ile giriş yapabilir, haber ve blog yazılarına yorum yazabilir ve üye portalını kullanabilirsiniz.</p>
+                            <h3>Üyeliğiniz Aktif Edildi!</h3>
+                            <p class="success-p">Web sitemize kaydınız başarıyla tamamlandı ve oturumunuz otomatik olarak açıldı. Artık tüm haber, duyuru ve blog yazılarına doğrudan yorum yapabilir, üye panelinizi kullanabilirsiniz.</p>
                             
                             <div class="application-summary">
-                                <h4>Başvuru Bilgileriniz</h4>
+                                <h4>Üyelik Bilgileriniz</h4>
                                 <div class="summary-grid">
                                     <div class="summary-item"><strong>Ad Soyad:</strong> <span id="sumName">-</span></div>
                                     <div class="summary-item"><strong>E-posta:</strong> <span id="sumEmail">-</span></div>
                                     <div class="summary-item"><strong>Üye No:</strong> <span id="sumMemberNo">-</span></div>
-                                    <div class="summary-item"><strong>Durum:</strong> <span style="color: #eab308; font-weight: 600;">Onay Bekliyor</span></div>
+                                    <div class="summary-item"><strong>Durum:</strong> <span style="color: #16a34a; font-weight: 600;">Aktif (Giriş Yapıldı)</span></div>
                                 </div>
                             </div>
 
-                            <div class="success-actions" style="display: flex; gap: 12px; justify-content: center; margin-top: 24px;">
-                                <a href="login.html" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Giriş Yap sayfasına Git</a>
+                            <div class="success-actions" id="registerSuccessActions" style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px;">
+                                <a href="haberler.html" id="returnToArticleBtn" class="btn btn-primary"><i class="fa-solid fa-comments"></i> Haberlere Git ve Yorum Yap</a>
+                                <a href="member/dashboard.html" class="btn btn-secondary"><i class="fa-solid fa-gauge"></i> Üye Paneline Git</a>
                                 <a href="index.html" class="btn btn-outline"><i class="fa-solid fa-house"></i> Ana Sayfaya Dön</a>
                             </div>
                         </div>
@@ -503,11 +504,17 @@
 
                 // Check existing members
                 const members = JSON.parse(localStorage.getItem("members") || "[]");
-                const existingMember = members.find(m => m.email.toLowerCase() === emailVal);
+                const existingMember = members.find(m => m && String(m.email || "").trim().toLowerCase() === emailVal);
                 if (existingMember) {
                     alertBox.textContent = "Bu e-posta adresi ile zaten kayıtlı bir üye bulunmaktadır. Lütfen giriş yapınız.";
                     alertBox.style.display = 'block';
                     return;
+                }
+
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Kaydınız Oluşturuluyor...';
                 }
 
                 // Generate member number
@@ -521,29 +528,47 @@
                     city: cityVal,
                     memberNo: memberNo,
                     duesDebt: 0,
-                    status: "pending" // Admin must approve the registration first
+                    status: "approved"
                 };
 
                 members.push(newMember);
                 localStorage.setItem("members", JSON.stringify(members));
 
-                // Save to cloud DB
-                if (typeof registerMemberOnServer === 'function') {
-                    try {
-                        await registerMemberOnServer(newMember);
-                    } catch(err) {
-                        console.error("Cloud member registration sync failed:", err);
-                    }
-                } else if (typeof uploadDataToCloud === 'function') {
-                    try {
-                        await uploadDataToCloud();
-                    } catch(err) {
-                        console.error("Cloud DB sync failed:", err);
-                    }
+                // Otomatik oturum aç (kullanıcı hemen yorum yapabilsin)
+                const activeSession = {
+                    email: emailVal,
+                    role: "member",
+                    fullName: fullNameVal,
+                    memberNo: memberNo
+                };
+                if (typeof setCurrentUserSession === 'function') {
+                    setCurrentUserSession(activeSession);
+                } else {
+                    localStorage.setItem("dernek_session", JSON.stringify(activeSession));
+                    try { sessionStorage.setItem("dernek_session", JSON.stringify(activeSession)); } catch (_) {}
                 }
 
-                // Auto-login disabled because admin approval is required.
-                // localStorage.setItem("dernek_session", ...);
+                // Bulut veritabanına arka planda gönder (sayfayı bekletmeden kuyruğa da alır)
+                if (typeof registerMemberOnServer === 'function') {
+                    registerMemberOnServer(newMember).catch(err => console.error("Cloud member registration sync failed:", err));
+                } else if (typeof uploadDataToCloud === 'function') {
+                    uploadDataToCloud().catch(err => console.error("Cloud DB sync failed:", err));
+                }
+
+                // Eğer kullanıcı bir haberin yorum alanından geldiyse (?redirect=...) geri dönüş butonunu o habere ayarla
+                const urlParams = new URLSearchParams(window.location.search);
+                const redirectTarget = urlParams.get('redirect');
+                const isSafeRelative = redirectTarget &&
+                    !redirectTarget.startsWith('http://') &&
+                    !redirectTarget.startsWith('https://') &&
+                    !redirectTarget.startsWith('//') &&
+                    !redirectTarget.toLowerCase().startsWith('javascript:');
+
+                const returnBtn = document.getElementById('returnToArticleBtn');
+                if (returnBtn && isSafeRelative) {
+                    returnBtn.href = redirectTarget;
+                    returnBtn.innerHTML = '<i class="fa-solid fa-comment-dots"></i> Habere Dön ve Yorum Yap';
+                }
 
                 // Update summary UI
                 document.getElementById('sumName').textContent = fullNameVal;

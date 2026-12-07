@@ -293,7 +293,7 @@
             </form>
             
             <div style="margin-top: 24px; font-size: 0.9rem; color: var(--text-muted);">
-                Giriş yapamıyor musunuz? <a href="uyelik.html" style="color: var(--primary); font-weight: 600; text-decoration: none; transition: var(--transition);">Hemen Üye Olun</a>
+                Hesabınız yok mu? <a href="uyelik.html" id="goToRegisterLink" style="color: var(--primary); font-weight: 600; text-decoration: none; transition: var(--transition);">Hemen Üye Olun</a>
             </div>
         </div>
     </section>
@@ -303,6 +303,14 @@
     <script src="script.js"></script>
     
     <script>
+        (function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const redirectTarget = urlParams.get('redirect');
+            const regLink = document.getElementById('goToRegisterLink');
+            if (redirectTarget && regLink) {
+                regLink.href = 'uyelik.html?redirect=' + encodeURIComponent(redirectTarget);
+            }
+        })();
         document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             const email = document.getElementById('email').value.trim().toLowerCase();
