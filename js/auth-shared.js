@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1796639711533";
+const DB_VERSION = "1796639714141";
 const DEFAULT_ADMIN_PASSWORD = "8144352.Eu";
 
 // Başlangıç verilerini tanımlayalım
@@ -114,18 +114,18 @@ const DEFAULT_ANNOUNCEMENTS = [
         "date": "2026-12-03",
         "link": "haber-politika-belgesi-engelli-haklari.html",
         "imagePosition": "top",
-        "image1": "cover-ann-politika-belgesi-engelli-haklari-1-1796639711448-51.jpg",
+        "image1": "cover-ann-politika-belgesi-engelli-haklari-1-1796639714040-133.jpg",
         "image1Position": "gallery",
-        "image2": "cover-ann-politika-belgesi-engelli-haklari-2-1796639711471-603.jpg",
+        "image2": "cover-ann-politika-belgesi-engelli-haklari-2-1796639714056-202.jpg",
         "image2Position": "gallery",
         "image3Position": "gallery",
-        "image4": "cover-ann-politika-belgesi-engelli-haklari-4-1796639711484-453.jpg",
+        "image4": "cover-ann-politika-belgesi-engelli-haklari-4-1796639714078-567.jpg",
         "image4Position": "gallery",
-        "image5": "cover-ann-politika-belgesi-engelli-haklari-5-1796639711503-83.jpg",
+        "image5": "cover-ann-politika-belgesi-engelli-haklari-5-1796639714094-607.jpg",
         "image5Position": "gallery",
-        "image6": "cover-ann-politika-belgesi-engelli-haklari-6-1796639711520-304.jpg",
+        "image6": "cover-ann-politika-belgesi-engelli-haklari-6-1796639714113-898.jpg",
         "image6Position": "gallery",
-        "image7": "cover-ann-politika-belgesi-engelli-haklari-6-1796639711520-304.jpg",
+        "image7": "cover-ann-politika-belgesi-engelli-haklari-6-1796639714113-898.jpg",
         "image7Position": "gallery",
         "image3": "",
         "updatedViaAdmin": true
