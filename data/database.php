@@ -516,6 +516,7 @@ if (!defined('SECURE_API')) {
     "deleted_slide_ids": [],
     "deleted_comment_ids": [],
     "deleted_member_emails": [],
+    "cloud_db_url": "",
     "admin_password": "admin123",
     "admin_pw_reset_ver": "reset-20261206-1"
 }
