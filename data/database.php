@@ -514,6 +514,6 @@ if (!defined('SECURE_API')) {
     "projects": [],
     "deleted_announcement_ids": [],
     "deleted_slide_ids": [],
-    "admin_password": "8144352.Eu",
+    "admin_password": "admin123",
     "admin_pw_reset_ver": "reset-20261206-1"
 }

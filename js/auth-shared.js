@@ -1,8 +1,8 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1796639723750";
-const DEFAULT_ADMIN_PASSWORD = "8144352.Eu";
+const DB_VERSION = "1796640053117";
+const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
 const DEFAULT_PROJECTS = [];
