@@ -356,7 +356,8 @@ if (!defined('SECURE_API')) {
             "authorEmail": "uye@dernek.org.tr",
             "content": "Kamp gerçekten harikaydı, tüm organizasyon ekibine teşekkür ederim.",
             "date": "2026-06-20 18:30",
-            "status": "approved"
+            "status": "approved",
+            "moderatedByAdmin": false
         }
     ],
     "suggestions": [
@@ -516,7 +517,7 @@ if (!defined('SECURE_API')) {
     "deleted_slide_ids": [],
     "deleted_comment_ids": [],
     "deleted_member_emails": [],
-    "cloud_db_url": "",
+    "cloud_db_url": "https://www.gonulkoprusu.org.tr/api/cloud",
     "admin_password": "admin123",
     "admin_pw_reset_ver": "reset-20261206-1"
 }

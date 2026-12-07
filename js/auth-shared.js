@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1796646027828";
+const DB_VERSION = "1796675609419";
 const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
@@ -360,7 +360,8 @@ const DEFAULT_COMMENTS = [
         "authorEmail": "uye@dernek.org.tr",
         "content": "Kamp gerçekten harikaydı, tüm organizasyon ekibine teşekkür ederim.",
         "date": "2026-06-20 18:30",
-        "status": "approved"
+        "status": "approved",
+        "moderatedByAdmin": false
     }
 ];
 
@@ -521,7 +522,7 @@ const DEFAULT_INSTAGRAM_POSTS = [
 
 // === VERITABANI FONKSIYONLARI BASLANGICI ===
 const ADMIN_PW_RESET_VERSION = "reset-20261206-1";
-const DEAD_CLOUD_BLOB_ID = "019f9360-3666-7b72-b82e-19765739eaeb";
+const LIVE_CLOUD_API_ORIGIN = "https://www.gonulkoprusu.org.tr";
 const REMOVED_TEST_IDS = new Set([
     "ann-engelliler-gunu-deneme",
     "ann-deneme-haber-4-aralik",
@@ -562,17 +563,22 @@ function safeSetStorage(key, value) {
     }
 }
 
-function normalizeCloudUrl(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== "string") return "";
-    const trimmed = rawUrl.trim();
-    if (!trimmed || trimmed.includes(DEAD_CLOUD_BLOB_ID)) return "";
-    if (trimmed.startsWith("/api/jsonBlob/")) {
-        return "https://jsonblob.com" + trimmed;
+function getLiveCloudApiUrl(action = "", cacheBust = false) {
+    let base = LIVE_CLOUD_API_ORIGIN + "/api/cloud";
+    if (typeof window !== "undefined" && window.location && window.location.hostname) {
+        const host = window.location.hostname.toLowerCase();
+        if (host === "gonulkoprusu.org.tr" || host.endsWith(".gonulkoprusu.org.tr") || host.endsWith(".vercel.app")) {
+            base = "/api/cloud";
+        }
     }
-    if (/^https?:\/\/jsonblob\.com\/api\/jsonBlob\//i.test(trimmed)) {
-        return trimmed.replace(/^http:\/\//i, "https://");
-    }
-    return "";
+    const params = [];
+    if (action) params.push("action=" + encodeURIComponent(action));
+    if (cacheBust) params.push("_t=" + Date.now());
+    return params.length > 0 ? base + "?" + params.join("&") : base;
+}
+
+function getActiveCloudDbUrl() {
+    return LIVE_CLOUD_API_ORIGIN + "/api/cloud";
 }
 
 function mergeMembersWithDefaults(incomingList, baseList) {
@@ -589,20 +595,27 @@ function mergeMembersWithDefaults(incomingList, baseList) {
         if (!key || deletedEmails.has(key)) return;
         const existing = map.get(key);
         if (!existing) {
-            map.set(key, { ...m, email: m.email.trim() });
+            map.set(key, { ...m, email: String(m.email).trim() });
         } else {
             const existingPrio = statusPriority[existing.status] || 0;
             const incomingPrio = statusPriority[m.status] || 0;
             const resolvedStatus = (m.status === "rejected" || existing.status === "rejected")
                 ? "rejected"
                 : (incomingPrio >= existingPrio ? (m.status || existing.status) : existing.status);
-            map.set(key, {
+            const preservedPassword = (m.password !== undefined && m.password !== "")
+                ? m.password
+                : existing.password;
+            const mergedObj = {
                 ...existing,
                 ...m,
-                email: m.email.trim(),
+                email: String(m.email).trim(),
                 status: resolvedStatus,
                 memberNo: m.memberNo || existing.memberNo || ""
-            });
+            };
+            if (preservedPassword !== undefined) {
+                mergedObj.password = preservedPassword;
+            }
+            map.set(key, mergedObj);
         }
     };
 
@@ -619,23 +632,35 @@ function mergeCommentsWithDefaults(incomingList, baseList) {
     const unsynced = JSON.parse(localStorage.getItem("unsynced_comments") || "[]");
     const map = new Map();
 
-    const addComment = (c) => {
+    const addComment = (c, isIncoming = false) => {
         if (!c || !c.id || deletedIds.has(c.id)) return;
         const existing = map.get(c.id);
         if (!existing) {
             map.set(c.id, { ...c });
         } else {
-            const resolvedStatus = (c.status === "approved" || existing.status === "approved")
-                ? "approved"
-                : (c.status || existing.status || "pending");
-            map.set(c.id, { ...existing, ...c, status: resolvedStatus });
+            let resolvedStatus = existing.status || "approved";
+            if (isIncoming && c.moderatedByAdmin && c.status) {
+                resolvedStatus = c.status;
+            } else if (existing.moderatedByAdmin && existing.status) {
+                resolvedStatus = existing.status;
+            } else if (c.status === "approved" || existing.status === "approved") {
+                resolvedStatus = "approved";
+            } else {
+                resolvedStatus = c.status || existing.status || "approved";
+            }
+            map.set(c.id, {
+                ...existing,
+                ...c,
+                status: resolvedStatus,
+                moderatedByAdmin: Boolean(c.moderatedByAdmin || existing.moderatedByAdmin)
+            });
         }
     };
 
-    (Array.isArray(DEFAULT_COMMENTS) ? DEFAULT_COMMENTS : []).forEach(addComment);
-    (Array.isArray(baseList) ? baseList : []).forEach(addComment);
-    (Array.isArray(incomingList) ? incomingList : []).forEach(addComment);
-    (Array.isArray(unsynced) ? unsynced : []).forEach(addComment);
+    (Array.isArray(DEFAULT_COMMENTS) ? DEFAULT_COMMENTS : []).forEach((c) => addComment(c, false));
+    (Array.isArray(baseList) ? baseList : []).forEach((c) => addComment(c, false));
+    (Array.isArray(incomingList) ? incomingList : []).forEach((c) => addComment(c, true));
+    (Array.isArray(unsynced) ? unsynced : []).forEach((c) => addComment(c, false));
 
     return Array.from(map.values());
 }
@@ -664,24 +689,24 @@ function mergeAnnouncementsWithDefaults(incomingList) {
     const merged = incomingList
         .filter(item => item && !REMOVED_TEST_IDS.has(item.id) && !deletedIds.has(item.id))
         .map(item => {
-        const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === item.id || (!item.id && d.title === item.title));
-        if (def) {
-            return {
-                ...def,
-                ...item,
-                image: item.image !== undefined ? item.image : def.image,
-                image1: item.image1 !== undefined ? item.image1 : def.image1,
-                image2: item.image2 !== undefined ? item.image2 : def.image2,
-                image3: item.image3 !== undefined ? item.image3 : def.image3,
-                image4: item.image4 !== undefined ? item.image4 : def.image4,
-                image5: item.image5 !== undefined ? item.image5 : def.image5,
-                image6: item.image6 !== undefined ? item.image6 : def.image6,
-                image7: item.image7 !== undefined ? item.image7 : def.image7,
-                link: item.link !== undefined ? item.link : def.link
-            };
-        }
-        return item;
-    });
+            const def = DEFAULT_ANNOUNCEMENTS.find(d => d.id === item.id || (!item.id && d.title === item.title));
+            if (def) {
+                return {
+                    ...def,
+                    ...item,
+                    image: item.image !== undefined ? item.image : def.image,
+                    image1: item.image1 !== undefined ? item.image1 : def.image1,
+                    image2: item.image2 !== undefined ? item.image2 : def.image2,
+                    image3: item.image3 !== undefined ? item.image3 : def.image3,
+                    image4: item.image4 !== undefined ? item.image4 : def.image4,
+                    image5: item.image5 !== undefined ? item.image5 : def.image5,
+                    image6: item.image6 !== undefined ? item.image6 : def.image6,
+                    image7: item.image7 !== undefined ? item.image7 : def.image7,
+                    link: item.link !== undefined ? item.link : def.link
+                };
+            }
+            return item;
+        });
     DEFAULT_ANNOUNCEMENTS.forEach(def => {
         if (deletedIds.has(def.id)) return;
         const exists = merged.some(m => m.id === def.id || m.title === def.title);
@@ -713,17 +738,17 @@ function mergeSlidesWithDefaults(incomingSlides) {
     const merged = incomingSlides
         .filter(item => item && !REMOVED_TEST_IDS.has(item.id) && !deletedSlideIds.has(item.id))
         .map(item => {
-        const def = DEFAULT_SLIDES.find(d => d.id === item.id || (!item.id && d.title === item.title));
-        if (def) {
-            return {
-                ...def,
-                ...item,
-                image: item.image !== undefined ? item.image : def.image,
-                link: item.link !== undefined ? item.link : def.link
-            };
-        }
-        return item;
-    });
+            const def = DEFAULT_SLIDES.find(d => d.id === item.id || (!item.id && d.title === item.title));
+            if (def) {
+                return {
+                    ...def,
+                    ...item,
+                    image: item.image !== undefined ? item.image : def.image,
+                    link: item.link !== undefined ? item.link : def.link
+                };
+            }
+            return item;
+        });
     DEFAULT_SLIDES.forEach(def => {
         if (deletedSlideIds.has(def.id)) return;
         const exists = merged.some(m => m.id === def.id || m.title === def.title);
@@ -746,16 +771,7 @@ function mergeSlidesWithDefaults(incomingSlides) {
 
 // LocalStorage başlatma fonksiyonu
 function initializeDatabase() {
-    // Bozuk/eski göreceli active_cloud_db_url varsa düzelt veya temizle
-    const savedCloudUrl = localStorage.getItem("active_cloud_db_url");
-    if (savedCloudUrl) {
-        const cleanUrl = normalizeCloudUrl(savedCloudUrl);
-        if (cleanUrl) {
-            safeSetStorage("active_cloud_db_url", cleanUrl);
-        } else {
-            localStorage.removeItem("active_cloud_db_url");
-        }
-    }
+    localStorage.removeItem("active_cloud_db_url");
 
     if (localStorage.getItem("admin_pw_reset_ver") !== ADMIN_PW_RESET_VERSION) {
         safeSetStorage("admin_password", DEFAULT_ADMIN_PASSWORD);
@@ -812,102 +828,129 @@ function initializeDatabase() {
     }
 }
 
-// Global Bulut Depolama Veritabanı Adresi
-const CLOUD_DB_URL = "https://jsonblob.com/api/jsonBlob/019f9360-3666-7b72-b82e-19765739eaeb";
+async function reconcileOwnRecordsWithCloud(cloudData) {
+    if (typeof window !== "undefined" && window.__reconcilingOwnRecords) return;
+    if (!cloudData || typeof cloudData !== "object") return;
+    if (typeof window !== "undefined") window.__reconcilingOwnRecords = true;
+    try {
+        const delEmails = new Set((cloudData.deleted_member_emails || []).map(normalizeEmail));
+        const cloudEmails = new Set((cloudData.members || []).map(m => m && normalizeEmail(m.email)).filter(Boolean));
+        const ownMemberRaw = localStorage.getItem("own_member_record");
+        if (ownMemberRaw) {
+            try {
+                const ownMember = JSON.parse(ownMemberRaw);
+                const ownEmail = ownMember && normalizeEmail(ownMember.email);
+                if (ownEmail && !delEmails.has(ownEmail) && !cloudEmails.has(ownEmail)) {
+                    await fetchWithTimeout(getLiveCloudApiUrl("signup"), {
+                        method: "POST",
+                        keepalive: true,
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ...ownMember, isReconcile: true })
+                    }, 5000);
+                }
+            } catch (_) {}
+        }
 
-function getActiveCloudDbUrl() {
-    const primary = normalizeCloudUrl(CLOUD_DB_URL);
-    if (primary) return primary;
-    const custom = normalizeCloudUrl(localStorage.getItem("active_cloud_db_url") || "");
-    return custom || "";
+        const delComments = new Set(cloudData.deleted_comment_ids || []);
+        const cloudCommentIds = new Set((cloudData.comments || []).map(c => c && c.id).filter(Boolean));
+        const ownComments = JSON.parse(localStorage.getItem("own_posted_comments") || "[]");
+        if (Array.isArray(ownComments) && ownComments.length > 0) {
+            for (const c of ownComments) {
+                if (c && c.id && !delComments.has(c.id) && !cloudCommentIds.has(c.id)) {
+                    await fetchWithTimeout(getLiveCloudApiUrl("add_comment"), {
+                        method: "POST",
+                        keepalive: true,
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(c)
+                    }, 5000);
+                }
+            }
+        }
+    } catch (_) {
+    } finally {
+        if (typeof window !== "undefined") window.__reconcilingOwnRecords = false;
+    }
 }
 
 async function fetchCloudDbJson() {
-    const candidates = [];
-    const primary = normalizeCloudUrl(CLOUD_DB_URL);
-    const custom = normalizeCloudUrl(localStorage.getItem("active_cloud_db_url") || "");
-    if (primary) candidates.push(primary);
-    if (custom && custom !== primary) candidates.push(custom);
-
-    for (const url of candidates) {
-        try {
-            const res = await fetchWithTimeout(url, {
-                method: "GET",
-                cache: "no-store",
-                headers: { "Accept": "application/json" }
-            }, 4500);
-            if (res.ok) {
-                if (primary && url === primary && custom && custom !== primary) {
-                    localStorage.removeItem("active_cloud_db_url");
-                }
-                const data = await res.json();
-                if (data && typeof data === "object") {
-                    return { url, data };
-                }
-            } else if (res.status === 404 && url === custom) {
-                localStorage.removeItem("active_cloud_db_url");
-            }
-        } catch (_) {}
-    }
-    return null;
-}
-
-async function createNewCloudBlob(payload) {
+    const apiUrl = getLiveCloudApiUrl("", true);
     try {
-        const createRes = await fetchWithTimeout("https://jsonblob.com/api/jsonBlob", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-            body: JSON.stringify(payload)
-        }, 5000);
-        if (createRes.ok) {
-            const blobId = createRes.headers.get("X-jsonblob-id") || createRes.headers.get("x-jsonblob-id");
-            const loc = createRes.headers.get("Location") || createRes.headers.get("location");
-            let finalUrl = "";
-            if (blobId) {
-                finalUrl = "https://jsonblob.com/api/jsonBlob/" + blobId.trim();
-            } else if (loc) {
-                finalUrl = normalizeCloudUrl(loc);
-            }
-            if (finalUrl) {
-                safeSetStorage("active_cloud_db_url", finalUrl);
-                return true;
+        const res = await fetchWithTimeout(apiUrl, {
+            method: "GET",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+        }, 5500);
+        if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === "object" && data.success !== false) {
+                reconcileOwnRecordsWithCloud(data).catch(() => {});
+                return { url: getLiveCloudApiUrl(), data };
             }
         }
     } catch (_) {}
-    return false;
+    return null;
 }
 
-async function putCloudDbJson(payload, preferredUrl) {
-    const targetUrl = normalizeCloudUrl(preferredUrl || "") || getActiveCloudDbUrl();
-    if (!targetUrl) {
-        return await createNewCloudBlob(payload);
-    }
+function stripLargeBase64ForCloud(payload) {
+    if (!payload || typeof payload !== "object") return payload;
+    const cloneList = (arr) => Array.isArray(arr) ? arr.map(item => {
+        if (!item || typeof item !== "object") return item;
+        const copy = { ...item };
+        if (typeof copy.image === "string" && copy.image.length > 2000 && copy.image.startsWith("data:")) {
+            delete copy.image;
+        }
+        for (let i = 1; i <= 7; i++) {
+            const k = `image${i}`;
+            if (typeof copy[k] === "string" && copy[k].length > 2000 && copy[k].startsWith("data:")) {
+                delete copy[k];
+            }
+        }
+        return copy;
+    }) : [];
+
+    return {
+        ...payload,
+        announcements: cloneList(payload.announcements),
+        slider_items: cloneList(payload.slider_items),
+        instagram_posts: cloneList(payload.instagram_posts),
+        projects: cloneList(payload.projects)
+    };
+}
+
+async function putCloudDbJson(payload) {
     try {
-        const res = await fetchWithTimeout(targetUrl, {
-            method: "PUT",
+        const lightPayload = stripLargeBase64ForCloud(payload);
+        const res = await fetchWithTimeout(getLiveCloudApiUrl("save_admin"), {
+            method: "POST",
             cache: "no-store",
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json"
             },
-            body: JSON.stringify(payload)
-        }, 5000);
+            body: JSON.stringify(lightPayload)
+        }, 7000);
         if (res.ok) {
-            return true;
-        }
-        if (res.status === 404) {
-            return await createNewCloudBlob(payload);
+            const data = await res.json();
+            return Boolean(data && data.success !== false);
         }
     } catch (_) {}
     return false;
 }
 
-async function tryPhpApiRequest(action, method = "GET", bodyObj = null, timeoutMs = 3500) {
+async function tryPhpApiRequest(action, method = "GET", bodyObj = null, timeoutMs = 3000) {
     if (typeof window !== "undefined" && window.__phpApiUnavailable) return null;
     if (typeof window === "undefined" || !window.location.protocol.startsWith("http")) return null;
+    const host = (window.location.hostname || "").toLowerCase();
+    if (
+        host === "gonulkoprusu.org.tr" ||
+        host.endsWith(".gonulkoprusu.org.tr") ||
+        host.endsWith(".vercel.app") ||
+        window.location.host === "localhost:3000" ||
+        window.location.host === "127.0.0.1:3000"
+    ) {
+        window.__phpApiUnavailable = true;
+        return null;
+    }
     const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
     const phpUrl = (isSubdir ? "../" : "") + "api.php?action=" + encodeURIComponent(action);
     try {
@@ -944,7 +987,7 @@ async function flushUnsyncedItems() {
     }
 }
 
-// Sunucudan (Bulut veya Yerel Veritabanından) veri senkronizasyonu
+// Sunucudan (Canlı Bulut API veya Yerel Veritabanından) veri senkronizasyonu
 async function syncDataFromServer(forcePull = false) {
     try {
         await flushUnsyncedItems().catch(() => {});
@@ -957,33 +1000,10 @@ async function syncDataFromServer(forcePull = false) {
             return;
         }
 
-        const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
-        const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
-
-        const nodeStatusCandidates = [];
-        if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
-            nodeStatusCandidates.push((isSubdir ? "../" : "") + "api/status");
-        } else if (!isMobileClient() && window.location.protocol === "http:") {
-            nodeStatusCandidates.push("http://localhost:3000/api/status");
-        }
-
-        let nodeServerActive = false;
-        for (const statusUrl of nodeStatusCandidates) {
-            try {
-                const statusRes = await fetchWithTimeout(statusUrl, { cache: "no-store" }, 900);
-                if (statusRes.ok && (statusRes.headers.get("content-type") || "").includes("application/json")) {
-                    const statusJson = await statusRes.json();
-                    if (statusJson && statusJson.success) {
-                        nodeServerActive = true;
-                        break;
-                    }
-                }
-            } catch (_) {}
-        }
-
-        if (nodeServerActive) {
-            const cloudResult = await fetchCloudDbJson();
-            if (cloudResult && cloudResult.data) {
+        const cloudResult = await fetchCloudDbJson();
+        if (cloudResult && cloudResult.data) {
+            const isLocalNodeOrigin = typeof window !== "undefined" && (window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000");
+            if (isLocalNodeOrigin) {
                 saveLocalData({
                     members: cloudResult.data.members,
                     comments: cloudResult.data.comments,
@@ -991,34 +1011,25 @@ async function syncDataFromServer(forcePull = false) {
                     deleted_comment_ids: cloudResult.data.deleted_comment_ids,
                     deleted_member_emails: cloudResult.data.deleted_member_emails
                 }, true);
+            } else {
+                saveLocalData(cloudResult.data, true);
             }
             triggerContentUpdate();
             return;
         }
 
-        const phpData = await tryPhpApiRequest("get_data", "GET", null, 3500);
+        const phpData = await tryPhpApiRequest("get_data", "GET", null, 3000);
         if (phpData && (phpData.members || phpData.announcements)) {
             saveLocalData(phpData, true);
             triggerContentUpdate();
-            return;
         }
-
-        const cloudResult = await fetchCloudDbJson();
-        if (cloudResult && cloudResult.data && (cloudResult.data.members || cloudResult.data.announcements || cloudResult.data.comments)) {
-            saveLocalData(cloudResult.data, true);
-            triggerContentUpdate();
-        }
-    } catch (e) {
+    } catch (_) {
         console.log("Statik / yerel veri katmanı kullanılıyor.");
     }
 }
 
 function saveLocalData(data, mergeUserLists = false) {
     if (!data) return;
-    if (data.cloud_db_url) {
-        const cleanCloud = normalizeCloudUrl(data.cloud_db_url);
-        if (cleanCloud) safeSetStorage("active_cloud_db_url", cleanCloud);
-    }
     if (Array.isArray(data.deleted_announcement_ids)) {
         const localDel = JSON.parse(localStorage.getItem("deleted_announcement_ids") || "[]");
         safeSetStorage("deleted_announcement_ids", JSON.stringify([...new Set([...localDel, ...data.deleted_announcement_ids])]));
@@ -1039,7 +1050,9 @@ function saveLocalData(data, mergeUserLists = false) {
         const baseMembers = mergeUserLists ? JSON.parse(localStorage.getItem("members") || "[]") : [];
         safeSetStorage("members", JSON.stringify(mergeMembersWithDefaults(data.members, baseMembers)));
     }
-    if (data.announcements) safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(data.announcements)));
+    if (Array.isArray(data.announcements) && data.announcements.length > 0) {
+        safeSetStorage("announcements", JSON.stringify(mergeAnnouncementsWithDefaults(data.announcements)));
+    }
     if (data.comments) {
         const baseComments = mergeUserLists ? JSON.parse(localStorage.getItem("comments") || "[]") : [];
         safeSetStorage("comments", JSON.stringify(mergeCommentsWithDefaults(data.comments, baseComments)));
@@ -1048,9 +1061,15 @@ function saveLocalData(data, mergeUserLists = false) {
         const baseSuggestions = mergeUserLists ? JSON.parse(localStorage.getItem("suggestions") || "[]") : [];
         safeSetStorage("suggestions", JSON.stringify(mergeSuggestionsWithDefaults(data.suggestions, baseSuggestions)));
     }
-    if (data.slider_items) safeSetStorage("slider_items", JSON.stringify(mergeSlidesWithDefaults(data.slider_items)));
-    if (data.instagram_posts) safeSetStorage("instagram_posts", JSON.stringify(data.instagram_posts));
-    if (data.projects) safeSetStorage("projects", JSON.stringify(data.projects));
+    if (Array.isArray(data.slider_items) && data.slider_items.length > 0) {
+        safeSetStorage("slider_items", JSON.stringify(mergeSlidesWithDefaults(data.slider_items)));
+    }
+    if (Array.isArray(data.instagram_posts) && data.instagram_posts.length > 0) {
+        safeSetStorage("instagram_posts", JSON.stringify(data.instagram_posts));
+    }
+    if (Array.isArray(data.projects) && data.projects.length > 0) {
+        safeSetStorage("projects", JSON.stringify(data.projects));
+    }
     if (data.admin_password && data.admin_pw_reset_ver === ADMIN_PW_RESET_VERSION) {
         safeSetStorage("admin_password", data.admin_password);
     }
@@ -1079,7 +1098,7 @@ function getFullLocalDatabaseSnapshot() {
     };
 }
 
-// Üyelerin telefondan veya webden yaptığı yorumları diğer verileri ezmeden güvenli şekilde sunucuya/buluta ekler
+// Üyelerin telefondan veya webden yaptığı yorumları atomik olarak canlı bulut API'sine ekler
 async function addCommentToServer(newComment, isRetry = false) {
     if (!newComment || !newComment.id) return false;
 
@@ -1090,6 +1109,11 @@ async function addCommentToServer(newComment, isRetry = false) {
     }
 
     if (!isRetry) {
+        const ownComments = JSON.parse(localStorage.getItem("own_posted_comments") || "[]");
+        if (!ownComments.some(c => c && c.id === newComment.id)) {
+            ownComments.push(newComment);
+            safeSetStorage("own_posted_comments", JSON.stringify(ownComments.slice(-25)));
+        }
         const unsynced = JSON.parse(localStorage.getItem("unsynced_comments") || "[]");
         if (!unsynced.some(c => c && c.id === newComment.id)) {
             unsynced.push(newComment);
@@ -1103,59 +1127,49 @@ async function addCommentToServer(newComment, isRetry = false) {
         safeSetStorage("unsynced_comments", JSON.stringify(remaining));
     };
 
-    const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
-    const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
+    const isSubdir = typeof window !== "undefined" && (window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/"));
+    const isLocalNodeOrigin = typeof window !== "undefined" && (window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000");
 
     if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
-        try {
-            const res = await fetchWithTimeout((isSubdir ? "../" : "") + "api/add-comment", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newComment)
-            }, 4000);
-            if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
-                const resData = await res.json();
-                if (resData && resData.success) {
-                    markSynced();
-                    fetchCloudDbJson().then(cloudRes => {
-                        const base = (cloudRes && cloudRes.data) ? cloudRes.data : getFullLocalDatabaseSnapshot();
-                        base.comments = mergeCommentsWithDefaults([newComment], base.comments || []);
-                        putCloudDbJson(base, cloudRes && cloudRes.url);
-                    }).catch(() => {});
-                    return true;
-                }
-            }
-        } catch (_) {}
+        fetchWithTimeout((isSubdir ? "../" : "") + "api/add-comment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newComment)
+        }, 4000).catch(() => {});
     }
 
-    const phpRes = await tryPhpApiRequest("add_comment", "POST", newComment, 3500);
+    try {
+        const cloudRes = await fetchWithTimeout(getLiveCloudApiUrl("add_comment"), {
+            method: "POST",
+            keepalive: true,
+            cache: "no-store",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(newComment)
+        }, 6000);
+        if (cloudRes.ok) {
+            const resData = await cloudRes.json();
+            if (resData && resData.success) {
+                markSynced();
+                return true;
+            }
+        }
+    } catch (err) {
+        console.warn("Yorum canlı API'ye gönderilemedi, yerel kuyrukta saklandı:", err);
+    }
+
+    const phpRes = await tryPhpApiRequest("add_comment", "POST", newComment, 3000);
     if (phpRes && phpRes.success) {
         markSynced();
         return true;
     }
 
-    try {
-        const cloudRes = await fetchCloudDbJson();
-        const baseData = (cloudRes && cloudRes.data) ? cloudRes.data : getFullLocalDatabaseSnapshot();
-        const existingComments = Array.isArray(baseData.comments) ? baseData.comments : [];
-        if (!existingComments.some(c => c && c.id === newComment.id)) {
-            existingComments.push(newComment);
-        }
-        baseData.comments = existingComments;
-        const ok = await putCloudDbJson(baseData, cloudRes && cloudRes.url);
-        if (ok) {
-            markSynced();
-            saveLocalData({ comments: existingComments }, true);
-            return true;
-        }
-    } catch (err) {
-        console.warn("Yorum buluta gönderilemedi, yerel kuyrukta saklandı:", err);
-    }
-
     return false;
 }
 
-// Yeni üye kaydını diğer verileri ezmeden sunucuya/buluta ekler
+// Yeni üye kaydını atomik olarak canlı bulut API'sine ekler
 async function registerMemberOnServer(newMember, isRetry = false) {
     if (!newMember || !newMember.email) return false;
 
@@ -1167,6 +1181,7 @@ async function registerMemberOnServer(newMember, isRetry = false) {
     }
 
     if (!isRetry) {
+        safeSetStorage("own_member_record", JSON.stringify(newMember));
         const unsynced = JSON.parse(localStorage.getItem("unsynced_members") || "[]");
         if (!unsynced.some(m => m && normalizeEmail(m.email) === normEmail)) {
             unsynced.push(newMember);
@@ -1180,103 +1195,102 @@ async function registerMemberOnServer(newMember, isRetry = false) {
         safeSetStorage("unsynced_members", JSON.stringify(remaining));
     };
 
-    const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
-    const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
+    const isSubdir = typeof window !== "undefined" && (window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/"));
+    const isLocalNodeOrigin = typeof window !== "undefined" && (window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000");
 
     if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
-        try {
-            const res = await fetchWithTimeout((isSubdir ? "../" : "") + "api/signup", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newMember)
-            }, 4000);
-            if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
-                const resData = await res.json();
-                if (resData && resData.success) {
-                    markMemberSynced();
-                    return true;
-                }
-            }
-        } catch (_) {}
-    }
-
-    const phpRes = await tryPhpApiRequest("signup", "POST", newMember, 3500);
-    if (phpRes && phpRes.success) {
-        markMemberSynced();
-        return true;
+        fetchWithTimeout((isSubdir ? "../" : "") + "api/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newMember)
+        }, 4000).catch(() => {});
     }
 
     try {
-        const cloudRes = await fetchCloudDbJson();
-        const baseData = (cloudRes && cloudRes.data) ? cloudRes.data : getFullLocalDatabaseSnapshot();
-        const existingMembers = Array.isArray(baseData.members) ? baseData.members : [];
-        if (!existingMembers.some(m => m && normalizeEmail(m.email) === normEmail)) {
-            existingMembers.push(newMember);
-        }
-        baseData.members = existingMembers;
-        const ok = await putCloudDbJson(baseData, cloudRes && cloudRes.url);
-        if (ok) {
-            markMemberSynced();
-            return true;
+        const cloudRes = await fetchWithTimeout(getLiveCloudApiUrl("signup"), {
+            method: "POST",
+            keepalive: true,
+            cache: "no-store",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(newMember)
+        }, 6000);
+        if (cloudRes.ok) {
+            const resData = await cloudRes.json();
+            if (resData && resData.duplicate) {
+                markMemberSynced();
+                localStorage.removeItem("own_member_record");
+                return { ok: false, duplicate: true, message: resData.message };
+            }
+            if (resData && resData.success) {
+                markMemberSynced();
+                return { ok: true, member: resData.member || newMember };
+            }
         }
     } catch (err) {
-        console.warn("Üye kaydı buluta gönderilemedi, yerel kuyrukta saklandı:", err);
+        console.warn("Üye kaydı canlı API'ye gönderilemedi, yerel kuyrukta saklandı:", err);
     }
+
+    const phpRes = await tryPhpApiRequest("signup", "POST", newMember, 3000);
+    if (phpRes && phpRes.success) {
+        markMemberSynced();
+        return { ok: true, member: newMember };
+    }
+
     return false;
 }
 
-// Talep/öneri mesajını diğer verileri ezmeden sunucuya/buluta ekler
+// Talep/öneri mesajını atomik olarak canlı bulut API'sine ekler
 async function addSuggestionToServer(newSuggestion) {
     if (!newSuggestion || !newSuggestion.id) return false;
-    const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
-    const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
+    const isSubdir = typeof window !== "undefined" && (window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/"));
+    const isLocalNodeOrigin = typeof window !== "undefined" && (window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000");
 
     if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
-        try {
-            const res = await fetchWithTimeout((isSubdir ? "../" : "") + "api/add-suggestion", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newSuggestion)
-            }, 4000);
-            if (res.ok && (res.headers.get("content-type") || "").includes("application/json")) {
-                const resData = await res.json();
-                if (resData && resData.success) return true;
-            }
-        } catch (_) {}
+        fetchWithTimeout((isSubdir ? "../" : "") + "api/add-suggestion", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newSuggestion)
+        }, 4000).catch(() => {});
     }
 
-    const phpRes = await tryPhpApiRequest("add_suggestion", "POST", newSuggestion, 3500);
-    if (phpRes && phpRes.success) return true;
-
     try {
-        const cloudRes = await fetchCloudDbJson();
-        const baseData = (cloudRes && cloudRes.data) ? cloudRes.data : getFullLocalDatabaseSnapshot();
-        const existingSuggestions = Array.isArray(baseData.suggestions) ? baseData.suggestions : [];
-        if (!existingSuggestions.some(s => s && s.id === newSuggestion.id)) {
-            existingSuggestions.push(newSuggestion);
+        const cloudRes = await fetchWithTimeout(getLiveCloudApiUrl("add_suggestion"), {
+            method: "POST",
+            keepalive: true,
+            cache: "no-store",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(newSuggestion)
+        }, 6000);
+        if (cloudRes.ok) {
+            const resData = await cloudRes.json();
+            if (resData && resData.success) return true;
         }
-        baseData.suggestions = existingSuggestions;
-        return await putCloudDbJson(baseData, cloudRes && cloudRes.url);
-    } catch (_) {
-        return false;
-    }
-}
-
-// Yerel hafızadaki güncel verileri Bulut/Yerel Veritabanına yükleme fonksiyonu
-async function uploadDataToCloud() {
-    // Önce varsa aktif bulut URL'sini oluştur/güncelle ki yerel Node sunucusu da js/auth-shared.js içine bu canlı URL'yi gömebilsin
-    let cloudSaved = false;
-    try {
-        cloudSaved = await putCloudDbJson(getFullLocalDatabaseSnapshot());
     } catch (_) {}
 
-    const dataToSave = getFullLocalDatabaseSnapshot();
+    const phpRes = await tryPhpApiRequest("add_suggestion", "POST", newSuggestion, 3000);
+    return Boolean(phpRes && phpRes.success);
+}
+
+// Yerel hafızadaki güncel verileri Canlı Bulut ve Yerel Git Sunucusuna yükleme fonksiyonu
+async function uploadDataToCloud() {
+    const snapshot = getFullLocalDatabaseSnapshot();
+    let cloudSaved = false;
+    try {
+        cloudSaved = await putCloudDbJson(snapshot);
+    } catch (_) {}
+
     try {
         const isSubdir = window.location.pathname.includes("/member/") || window.location.pathname.includes("/admin/");
         const isLocalNodeOrigin = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
 
         const nodeSaveCandidates = [];
-        if (isLocalNodeOrigin && window.location.protocol.startsWith('http')) {
+        if (isLocalNodeOrigin && window.location.protocol.startsWith("http")) {
             nodeSaveCandidates.push((isSubdir ? "../" : "") + "api/save");
         } else if (!isMobileClient() && window.location.protocol === "http:") {
             nodeSaveCandidates.push("http://localhost:3000/api/save");
@@ -1285,9 +1299,9 @@ async function uploadDataToCloud() {
         for (const nodeApiUrl of nodeSaveCandidates) {
             try {
                 const res = await fetchWithTimeout(nodeApiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dataToSave)
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(snapshot)
                 }, 15000);
                 const ct = res.headers.get("content-type") || "";
                 if (res.ok && ct.includes("application/json")) {
@@ -1305,7 +1319,7 @@ async function uploadDataToCloud() {
             } catch (_) {}
         }
 
-        const phpSaveRes = await tryPhpApiRequest("save_admin", "POST", dataToSave, 6000);
+        const phpSaveRes = await tryPhpApiRequest("save_admin", "POST", snapshot, 5000);
         if (phpSaveRes && phpSaveRes.success) {
             if (phpSaveRes.savedData) {
                 saveLocalData(phpSaveRes.savedData, true);
@@ -1313,10 +1327,10 @@ async function uploadDataToCloud() {
             return { ok: true, mode: "php" };
         }
 
-        if (cloudSaved || await putCloudDbJson(dataToSave)) {
+        if (cloudSaved || await putCloudDbJson(snapshot)) {
             return true;
         }
-        throw new Error("Cloud DB PUT failed");
+        throw new Error("Cloud DB save failed");
     } catch (e) {
         console.warn("Uzak sunucuya erişilemedi, değişiklikler yerel depoda korundu:", e.message);
         return cloudSaved;
@@ -1390,7 +1404,7 @@ function getCurrentUser() {
     }
 }
 
-// Giriş Sistemi (Mobil klavye büyük/küçük harf duyarsız, yeni site üyeleri anında giriş ve yorum iznine sahip)
+// Giriş Sistemi (Telefondan üye olan kullanıcı bilgisayardan da anında giriş yapabilir)
 async function login(email, password) {
     const normalizedInputEmail = normalizeEmail(email);
     const adminPass = localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD;
@@ -1403,37 +1417,54 @@ async function login(email, password) {
         return { success: true, role: "admin", user: session };
     }
 
-    const phpData = await tryPhpApiRequest("login", "POST", { email: normalizedInputEmail, password }, 3000);
+    // 1. Canlı Bulut API üzerinden doğrula (şifreler herkese açık GET yanıtında gizli tutulduğu için sunucuda doğrulanır)
+    try {
+        const cloudLoginRes = await fetchWithTimeout(getLiveCloudApiUrl("login"), {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify({ email: normalizedInputEmail, password })
+        }, 5000);
+        if (cloudLoginRes.ok) {
+            const cloudAuth = await cloudLoginRes.json();
+            if (cloudAuth && cloudAuth.success && cloudAuth.user) {
+                const session = setCurrentUserSession(cloudAuth.user);
+                return { success: true, role: session.role, user: session };
+            }
+            if (cloudAuth && (cloudAuth.invalidCredentials || (!cloudAuth.notFound && cloudAuth.message))) {
+                return { success: false, message: cloudAuth.message || "E-posta adresi veya şifre hatalı." };
+            }
+        }
+    } catch (_) {}
+
+    // 2. PHP API varsa dene
+    const phpData = await tryPhpApiRequest("login", "POST", { email: normalizedInputEmail, password }, 2500);
     if (phpData && phpData.success && phpData.user) {
         const session = setCurrentUserSession(phpData.user);
         return { ...phpData, user: session, role: session.role };
     }
 
+    // 3. Yerel önbellek / varsayılan üyeler üzerinden doğrula
     const findMatchingMember = () => {
         const members = JSON.parse(localStorage.getItem("members") || "[]");
-        return members.find(m => m && normalizeEmail(m.email) === normalizedInputEmail && m.password === password);
+        const found = members.find(m => m && normalizeEmail(m.email) === normalizedInputEmail && m.password === password);
+        if (found) return found;
+        try {
+            const own = JSON.parse(localStorage.getItem("own_member_record") || "null");
+            if (own && normalizeEmail(own.email) === normalizedInputEmail && own.password === password) {
+                return own;
+            }
+        } catch (_) {}
+        return null;
     };
 
-    let m = findMatchingMember();
-
-    // Yerelde bulunamadıysa bulut verisini çekip tekrar kontrol et
-    if (!m) {
-        await syncDataFromServer(true);
-        m = findMatchingMember();
-    }
-
+    const m = findMatchingMember();
     if (m) {
-        if (m.status === 'rejected') {
+        if (m.status === "rejected") {
             return { success: false, message: "Üyelik başvurunuz yönetim tarafından reddedilmiştir." };
-        }
-        if (m.status !== 'approved') {
-            m.status = 'approved';
-            const allMembers = JSON.parse(localStorage.getItem("members") || "[]");
-            const idx = allMembers.findIndex(item => item && normalizeEmail(item.email) === normalizedInputEmail);
-            if (idx !== -1) {
-                allMembers[idx].status = 'approved';
-                safeSetStorage("members", JSON.stringify(allMembers));
-            }
         }
         const session = setCurrentUserSession({
             email: m.email,
@@ -1467,6 +1498,6 @@ function checkAccess(requiredRole) {
     return true;
 }
 
-// Sayfa yüklendiğinde veritabanını kur ve buluttan en güncel halini çek
+// Sayfa yüklendiğinde veritabanını kur ve canlı bulut API'sinden en güncel halini çek
 initializeDatabase();
 window.__initialSyncPromise = syncDataFromServer();
