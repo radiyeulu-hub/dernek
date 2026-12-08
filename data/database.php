@@ -32,9 +32,9 @@ if (!defined('SECURE_API')) {
     "announcements": [
         {
             "id": "ann-1796691293308",
-            "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.",
+            "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YILDIZ makamında ziyaret etti.",
             "category": "Kurumsal",
-            "content": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.\n\nDerneğimiz hk kendilerini bilgilendirdikten sonra \nDerneğimiz üyesi olan kıymetli öğretmenlerimizin, büro çalışanı memur ve sözleşmeli kardeşlerimizin sorunları ve talepleri hakkında istişarelerimiz gerçekleşti. Sn ÇİFTÇİ engelli personelden gelen sorunların ve gelen taleplerin çözülmesi için gayret gösterdiklerini ifade etti. Ekstra sorun, öneri ve talep durumunda tekrar görüşme dileğimiz sonrası ziyaretimizi sonlandırdık, Sn ÇİFTÇİ'ye misafirperverliği için teşekkür ediyoruz.",
+            "content": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YILDIZ makamında ziyaret etti.\n\nDerneğimiz hk kendilerini bilgilendirdikten sonra \nDerneğimiz üyesi olan kıymetli öğretmenlerimizin, büro çalışanı memur ve sözleşmeli kardeşlerimizin sorunları ve talepleri hakkında istişarelerimiz gerçekleşti. Sn ÇİFTÇİ engelli personelden gelen sorunların ve gelen taleplerin çözülmesi için gayret gösterdiklerini ifade etti. Ekstra sorun, öneri ve talep durumunda tekrar görüşme dileğimiz sonrası ziyaretimizi sonlandırdık, Sn ÇİFTÇİ'ye misafirperverliği için teşekkür ediyoruz.",
             "image": "cover-haber-1796691193604-374.jpg",
             "imagePosition": "top",
             "image1": "cover-haber-1796691218291-231.jpg",
@@ -397,11 +397,11 @@ if (!defined('SECURE_API')) {
     "slider_items": [
         {
             "id": "slide-ann-1796691293308",
-            "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.",
+            "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YILDIZ makamında ziyaret etti.",
             "category": "Kurumsal",
             "link": "haber-detay.html?id=ann-1796691293308",
             "image": "cover-haber-1796691193604-374.jpg",
-            "content": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.\n\nDerneğimiz hk kendilerini bilgilendirdikten sonra \nDerneğimiz üyesi olan kıymetli öğretmenlerimizin, büro çalışanı memur ve sözleşmeli kardeşlerimizin sorunları ve talepleri hakkında istişarelerimiz gerçekleşti. Sn ÇİFTÇİ engelli personelden gelen sorunların ve gelen taleplerin çözülmesi için gayret gösterdiklerini ifade etti. Ekstra sorun, öneri ve talep durumunda tekrar görüşme dileğimiz sonrası ziyaretimizi sonlandırdık, Sn ÇİFTÇİ'ye misafirperverliği için teşekkür ediyoruz.",
+            "content": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YILDIZ makamında ziyaret etti.\n\nDerneğimiz hk kendilerini bilgilendirdikten sonra \nDerneğimiz üyesi olan kıymetli öğretmenlerimizin, büro çalışanı memur ve sözleşmeli kardeşlerimizin sorunları ve talepleri hakkında istişarelerimiz gerçekleşti. Sn ÇİFTÇİ engelli personelden gelen sorunların ve gelen taleplerin çözülmesi için gayret gösterdiklerini ifade etti. Ekstra sorun, öneri ve talep durumunda tekrar görüşme dileğimiz sonrası ziyaretimizi sonlandırdık, Sn ÇİFTÇİ'ye misafirperverliği için teşekkür ediyoruz.",
             "date": "2026-12-08"
         },
         {
