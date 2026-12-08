@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1796691147033";
+const DB_VERSION = "1796691294098";
 const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
@@ -33,6 +33,30 @@ const DEFAULT_MEMBERS = [
 ];
 
 const DEFAULT_ANNOUNCEMENTS = [
+    {
+        "id": "ann-1796691293308",
+        "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.",
+        "category": "Kurumsal",
+        "content": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.\n\nDerneğimiz hk kendilerini bilgilendirdikten sonra \nDerneğimiz üyesi olan kıymetli öğretmenlerimizin, büro çalışanı memur ve sözleşmeli kardeşlerimizin sorunları ve talepleri hakkında istişarelerimiz gerçekleşti. Sn ÇİFTÇİ engelli personelden gelen sorunların ve gelen taleplerin çözülmesi için gayret gösterdiklerini ifade etti. Ekstra sorun, öneri ve talep durumunda tekrar görüşme dileğimiz sonrası ziyaretimizi sonlandırdık, Sn ÇİFTÇİ'ye misafirperverliği için teşekkür ediyoruz.",
+        "image": "cover-haber-1796691193604-374.jpg",
+        "imagePosition": "top",
+        "image1": "cover-haber-1796691218291-231.jpg",
+        "image1Position": "gallery",
+        "image2": "",
+        "image2Position": "gallery",
+        "image3": "",
+        "image3Position": "gallery",
+        "image4": "",
+        "image4Position": "gallery",
+        "image5": "",
+        "image5Position": "gallery",
+        "image6": "",
+        "image6Position": "gallery",
+        "image7": "",
+        "image7Position": "gallery",
+        "updatedViaAdmin": true,
+        "date": "2026-12-08"
+    },
     {
         "id": "ann-1796639348724",
         "title": "3 ARALIK DÜNYA ENGELLİLER GÜNÜ KUTLAMA GÜNÜ DEĞİLDİR.",
@@ -377,6 +401,15 @@ const DEFAULT_SUGGESTIONS = [
 ];
 
 const DEFAULT_SLIDES = [
+    {
+        "id": "slide-ann-1796691293308",
+        "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.",
+        "category": "Kurumsal",
+        "link": "haber-detay.html?id=ann-1796691293308",
+        "image": "cover-haber-1796691193604-374.jpg",
+        "content": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YIKDIZ makamında ziyaret etti.\n\nDerneğimiz hk kendilerini bilgilendirdikten sonra \nDerneğimiz üyesi olan kıymetli öğretmenlerimizin, büro çalışanı memur ve sözleşmeli kardeşlerimizin sorunları ve talepleri hakkında istişarelerimiz gerçekleşti. Sn ÇİFTÇİ engelli personelden gelen sorunların ve gelen taleplerin çözülmesi için gayret gösterdiklerini ifade etti. Ekstra sorun, öneri ve talep durumunda tekrar görüşme dileğimiz sonrası ziyaretimizi sonlandırdık, Sn ÇİFTÇİ'ye misafirperverliği için teşekkür ediyoruz.",
+        "date": "2026-12-08"
+    },
     {
         "id": "slide-ann-1796639348724",
         "title": "3 ARALIK DÜNYA ENGELLİLER GÜNÜ KUTLAMA GÜNÜ DEĞİLDİR.",
