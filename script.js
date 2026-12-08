@@ -645,7 +645,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const activeUser = readActiveSession() || currentUser;
                     if (!activeUser || !activeUser.email) return;
 
-                    const isAutoApproved = String(activeUser.role || '').toLowerCase() === 'admin';
                     const newComment = {
                         id: 'comm-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                         targetId: pageId,
@@ -653,7 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         authorEmail: activeUser.email,
                         content: text,
                         date: new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                        status: isAutoApproved ? 'approved' : 'pending'
+                        status: 'approved'
                     };
 
                     // Önce yerel hafızaya anında kaydet ve arayüzü hemen güncelle (mobilde ağ gecikmesi yüzünden takılma olmasın)
@@ -678,9 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (badgeEl) badgeEl.textContent = String(updated.count);
 
                     if (alertBox) {
-                        alertBox.textContent = isAutoApproved
-                            ? 'Yorumunuz yayınlandı!'
-                            : 'Yorumunuz başarıyla gönderildi! Yönetici onayından sonra herkes tarafından görülebilecektir.';
+                        alertBox.textContent = 'Yorumunuz başarıyla yayınlandı!';
                         alertBox.style.display = 'block';
                     }
 
@@ -1175,7 +1172,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.addEventListener('storage', (e) => {
-        if (!e.key || e.key === 'dernek_session' || e.key === 'comments') {
+        if (!e.key || e.key === 'dernek_session' || e.key === 'comments' || e.key === 'members') {
             updateHeaderSessionButtons();
             window.initDynamicContent();
             if (typeof window.renderDynamicNewsDetail === 'function') {
@@ -1183,6 +1180,36 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+
+    // Canlı Cihazlar Arası Otomatik Senkronizasyon (Telefondan yapılan yorum ve üyeliklerin bilgisayarda yenilemeden görünmesi için)
+    let publicLiveSyncBusy = false;
+    const runPublicLiveSync = async () => {
+        if (publicLiveSyncBusy || document.hidden || typeof syncDataFromServer !== 'function') return;
+        publicLiveSyncBusy = true;
+        try {
+            const prevComments = localStorage.getItem('comments') || '';
+            const prevMembers = localStorage.getItem('members') || '';
+            await syncDataFromServer(true);
+            const nextComments = localStorage.getItem('comments') || '';
+            const nextMembers = localStorage.getItem('members') || '';
+            if (prevComments !== nextComments || prevMembers !== nextMembers) {
+                window.initDynamicContent();
+                if (typeof window.renderDynamicNewsDetail === 'function') {
+                    window.renderDynamicNewsDetail();
+                }
+            }
+        } catch (_) {
+        } finally {
+            publicLiveSyncBusy = false;
+        }
+    };
+
+    const pollIntervalMs = document.querySelector('.comments-widget-container, .news-detail-content, #dynamicNewsContent') ? 6000 : 12000;
+    setInterval(runPublicLiveSync, pollIntervalMs);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) runPublicLiveSync();
+    });
+    window.addEventListener('focus', runPublicLiveSync);
 
     // 13. Haber Resimleri Lightbox (Tıklayınca Büyütme)
     const initLightbox = () => {

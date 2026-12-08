@@ -150,6 +150,7 @@
                     </div>
 
                     <!-- Main Form Card -->
+                    <div class="membership-form-card">
                         <form id="membershipForm" novalidate>
                             
                             <div class="form-step-panel active" style="display: block;">
@@ -500,7 +501,13 @@
                     document.getElementById('kvkkCheckError').style.display = 'none';
                 }
 
-                if (hasError) return;
+                if (hasError) {
+                    const firstVisibleError = Array.from(form.querySelectorAll('.error-msg')).find(el => el.style.display === 'block');
+                    if (firstVisibleError) {
+                        firstVisibleError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    return;
+                }
 
                 // Check existing members
                 const members = JSON.parse(localStorage.getItem("members") || "[]");
@@ -508,6 +515,7 @@
                 if (existingMember) {
                     alertBox.textContent = "Bu e-posta adresi ile zaten kayıtlı bir üye bulunmaktadır. Lütfen giriş yapınız.";
                     alertBox.style.display = 'block';
+                    alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     return;
                 }
 
@@ -548,11 +556,40 @@
                     try { sessionStorage.setItem("dernek_session", JSON.stringify(activeSession)); } catch (_) {}
                 }
 
-                // Bulut veritabanına arka planda gönder (sayfayı bekletmeden kuyruğa da alır)
+                // Bulut veritabanına gönder (mobil tarayıcılarda sayfa geçişinde isteğin kesilmemesi için kısa süreli bekle)
+                let serverRegResult = null;
                 if (typeof registerMemberOnServer === 'function') {
-                    registerMemberOnServer(newMember).catch(err => console.error("Cloud member registration sync failed:", err));
+                    try {
+                        serverRegResult = await Promise.race([
+                            registerMemberOnServer(newMember),
+                            new Promise(resolve => setTimeout(() => resolve({ timeout: true }), 3500))
+                        ]);
+                    } catch (err) {
+                        console.error("Cloud member registration sync failed:", err);
+                    }
                 } else if (typeof uploadDataToCloud === 'function') {
                     uploadDataToCloud().catch(err => console.error("Cloud DB sync failed:", err));
+                }
+
+                if (serverRegResult && typeof serverRegResult === 'object' && serverRegResult.duplicate) {
+                    const rollbackMembers = JSON.parse(localStorage.getItem("members") || "[]")
+                        .filter(m => !(m && String(m.email || "").trim().toLowerCase() === emailVal && m.password === passwordVal && m.memberNo === memberNo));
+                    localStorage.setItem("members", JSON.stringify(rollbackMembers));
+                    if (typeof clearCurrentUserSession === 'function') clearCurrentUserSession();
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = 'Kayıt Ol ve Katıl <i class="fa-solid fa-user-plus" style="margin-left: 8px;"></i>';
+                    }
+                    alertBox.textContent = serverRegResult.message || "Bu e-posta adresi ile zaten kayıtlı bir üye bulunmaktadır. Lütfen giriş yapınız.";
+                    alertBox.style.display = 'block';
+                    alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+
+                if (serverRegResult && typeof serverRegResult === 'object' && serverRegResult.member && serverRegResult.member.memberNo) {
+                    newMember.memberNo = serverRegResult.member.memberNo;
+                    activeSession.memberNo = serverRegResult.member.memberNo;
+                    if (typeof setCurrentUserSession === 'function') setCurrentUserSession(activeSession);
                 }
 
                 // Eğer kullanıcı bir haberin yorum alanından geldiyse (?redirect=...) geri dönüş butonunu o habere ayarla

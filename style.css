@@ -3997,9 +3997,17 @@ body.dark-mode .pdf-meta {
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Mobile Nav Actions (Desktop default) */
-.mobile-nav-actions {
-    display: none;
+/* Mobile Nav Actions (Desktop default - must not override mobile hamburger menu) */
+@media (min-width: 769px) {
+    .mobile-nav-actions {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .comments-widget-container {
+        padding-bottom: 56px;
+    }
 }
 
 /* Breaking News Ticker CSS */

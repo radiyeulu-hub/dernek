@@ -35,6 +35,13 @@ const server = http.createServer((req, res) => {
         return;
     }
 
+    // API Endpoint: Local fallback for /api/cloud
+    if (req.url && req.url.split('?')[0] === '/api/cloud') {
+        const cloudHandler = require('./api/cloud');
+        cloudHandler(req, res);
+        return;
+    }
+
     // API Endpoint: Status check
     if (req.method === 'GET' && req.url === '/api/status') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -210,18 +217,7 @@ const server = http.createServer((req, res) => {
                     return;
                 }
 
-                let functionsSection = fileContent.substring(markerIndex);
-                if (
-                    data.cloud_db_url &&
-                    typeof data.cloud_db_url === 'string' &&
-                    /^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9-]+$/.test(data.cloud_db_url) &&
-                    !data.cloud_db_url.includes('019f9360-3666-7b72-b82e-19765739eaeb')
-                ) {
-                    functionsSection = functionsSection.replace(
-                        /const CLOUD_DB_URL = "https:\/\/jsonblob\.com\/api\/jsonBlob\/[^"]+";/,
-                        `const CLOUD_DB_URL = "${data.cloud_db_url}";`
-                    );
-                }
+                const functionsSection = fileContent.substring(markerIndex);
                 const dbVersion = Date.now().toString(); // New timestamp for database version
 
                 const updatedContent = `// auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı

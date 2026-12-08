@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const approvedCount = members.filter(m => m.status === "approved").length;
         const pendingAppsCount = members.filter(m => m.status === "pending").length;
+        const totalCommentsCount = comments.length;
         const pendingCommentsCount = comments.filter(c => c.status === "pending").length;
         const activeAnnouncementsCount = announcements.length;
 
@@ -48,7 +49,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (elApproved) elApproved.textContent = approvedCount;
         if (elPendingApps) elPendingApps.textContent = pendingAppsCount;
-        if (elPendingComments) elPendingComments.textContent = pendingCommentsCount;
+        if (elPendingComments) {
+            elPendingComments.textContent = pendingCommentsCount > 0
+                ? `${totalCommentsCount} (${pendingCommentsCount} Bekleyen)`
+                : String(totalCommentsCount);
+        }
         if (elActiveAnnouncements) elActiveAnnouncements.textContent = activeAnnouncementsCount;
     };
 
@@ -131,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!membersTableBody) return;
 
         const members = JSON.parse(localStorage.getItem("members") || "[]");
-        const approvedMembers = members.filter(m => m.status === "approved");
+        const approvedMembers = members.filter(m => m.status === "approved").slice().reverse();
 
         if (approvedMembers.length === 0) {
             membersTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Kayıtlı aktif üye bulunmamaktadır.</td></tr>`;
@@ -270,6 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (commentIdx !== -1) {
                     allComments[commentIdx].status = "approved";
+                    allComments[commentIdx].moderatedByAdmin = true;
                     localStorage.setItem("comments", JSON.stringify(allComments));
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     renderAll();
@@ -285,6 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (commentIdx !== -1) {
                     allComments[commentIdx].status = "pending";
+                    allComments[commentIdx].moderatedByAdmin = true;
                     localStorage.setItem("comments", JSON.stringify(allComments));
                     if (typeof syncWithLocalServer === 'function') syncWithLocalServer(true);
                     renderAll();
@@ -1594,7 +1601,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const cloudRes = await fetchCloudDbJson();
                     if (cloudRes && cloudRes.data) {
                         data = cloudRes.data;
-                        connectedMode = "Bulut Veritabanı (JSONBlob)";
+                        connectedMode = "Canlı Bulut Senkronizasyonu";
                     } else if (typeof putCloudDbJson === "function" && typeof getFullLocalDatabaseSnapshot === "function") {
                         const created = await putCloudDbJson(getFullLocalDatabaseSnapshot());
                         if (created) {
@@ -1820,4 +1827,67 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Bağlantı kontrolünü tetikle
     checkServerConnection();
+
+    // Telefondan veya başka cihazdan yapılan yeni üyelik ve yorumları sayfa yenilemeye gerek kalmadan canlı çek
+    let livePollBusy = false;
+    let autoPersistTimer = null;
+    const pollLiveCloudUpdates = async () => {
+        if (livePollBusy || document.hidden) return;
+        if (localStorage.getItem("db_dirty") === "true") return;
+        if (typeof fetchCloudDbJson !== "function" || typeof saveLocalData !== "function") return;
+
+        livePollBusy = true;
+        try {
+            const beforeMembers = localStorage.getItem("members") || "";
+            const beforeComments = localStorage.getItem("comments") || "";
+            const beforeSuggestions = localStorage.getItem("suggestions") || "";
+
+            const cloudRes = await fetchCloudDbJson();
+            if (cloudRes && cloudRes.data) {
+                saveLocalData({
+                    members: cloudRes.data.members,
+                    comments: cloudRes.data.comments,
+                    suggestions: cloudRes.data.suggestions,
+                    deleted_comment_ids: cloudRes.data.deleted_comment_ids,
+                    deleted_member_emails: cloudRes.data.deleted_member_emails
+                }, true);
+
+                const afterMembers = localStorage.getItem("members") || "";
+                const afterComments = localStorage.getItem("comments") || "";
+                const afterSuggestions = localStorage.getItem("suggestions") || "";
+
+                if (beforeMembers !== afterMembers || beforeComments !== afterComments || beforeSuggestions !== afterSuggestions) {
+                    updateStats();
+                    renderApplications();
+                    renderMembers();
+                    renderComments();
+                    renderSuggestions();
+
+                    const statusSpan = document.getElementById("serverStatusText");
+                    const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    if (statusSpan && !statusSpan.innerHTML.includes("Uyarısı")) {
+                        const isLocalNode = window.location.host === "localhost:3000" || window.location.host === "127.0.0.1:3000";
+                        if (isLocalNode) {
+                            statusSpan.innerHTML = `<strong>Canlı Veri Alındı (${nowStr})</strong> - Yeni mobil üyelik/yorum algılandı, GitHub dosyalarına kaydediliyor...`;
+                            clearTimeout(autoPersistTimer);
+                            autoPersistTimer = setTimeout(() => {
+                                syncWithLocalServer(true);
+                            }, 2500);
+                        } else {
+                            statusSpan.innerHTML = `<strong>Canlı Bulut Senkronizasyonu Aktif (${nowStr})</strong> - Yeni mobil üyelik/yorum ekrana yansıtıldı.`;
+                        }
+                    }
+                }
+            }
+        } catch (_) {
+        } finally {
+            livePollBusy = false;
+        }
+    };
+
+    setInterval(pollLiveCloudUpdates, 6000);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) pollLiveCloudUpdates();
+    });
+    window.addEventListener("focus", pollLiveCloudUpdates);
 });

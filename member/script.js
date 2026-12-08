@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             <input type="text" class="ann-comment-input" enterkeyhint="send" placeholder="Yorum yazın..." id="input-ann-comment-${ann.id}" style="flex: 1; min-width: 0; padding: 10px 12px; font-size: 16px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-main); outline: none;">
                             <button type="submit" class="btn btn-primary btn-submit-ann-comment" data-ann-id="${ann.id}" aria-label="Yorum Gönder" style="padding: 10px 16px; min-height: 44px; font-size: 0.95rem; border-radius: 10px; touch-action: manipulation; flex-shrink: 0;"><i class="fa-solid fa-paper-plane"></i></button>
                         </form>
-                        <div id="alert-ann-comment-${ann.id}" role="status" aria-live="polite" style="display: none; font-size: 0.8rem; color: #0f5132; background: #d1e7dd; border: 1px solid #badbcc; padding: 8px 10px; border-radius: 8px; margin-top: 8px;">Yorumunuz alındı, yönetici onayından sonra herkes tarafından görülebilecektir.</div>
+                        <div id="alert-ann-comment-${ann.id}" role="status" aria-live="polite" style="display: none; font-size: 0.8rem; color: #0f5132; background: #d1e7dd; border: 1px solid #badbcc; padding: 8px 10px; border-radius: 8px; margin-top: 8px;">Yorumunuz başarıyla yayınlandı!</div>
                     </div>
                 </div>
             `;
@@ -226,7 +226,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     authorEmail: currentUser.email,
                     content: text,
                     date: new Date().toLocaleString("tr-TR", { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                    status: "pending"
+                    status: "approved"
                 };
 
                 try {
@@ -434,6 +434,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
-    // Arka planda sunucu verilerini çek ve portalı güncelle
+    // Arka planda sunucu verilerini çek ve portalı canlı güncel tut
     syncMemberData();
+    setInterval(() => {
+        if (!document.hidden) syncMemberData();
+    }, 8000);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) syncMemberData();
+    });
 });
