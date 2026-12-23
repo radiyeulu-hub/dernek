@@ -31,6 +31,30 @@ if (!defined('SECURE_API')) {
     ],
     "announcements": [
         {
+            "id": "ann-1798061266595",
+            "title": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET",
+            "category": "Kurumsal",
+            "content": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET\n\n**Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak Mamak Kaymakamı Sayın Mehmet Nebi Kaya'yı makamında ziyaret ederek engelli memur ve işçilerimizin sorunları, çözüm önerileri ve kamu-sivil toplum iş birliği kapsamında hayata geçirilebilecek projeler hakkında istişarelerde bulunduk.**\n\nZiyarete Dernek Başkanımız Erhan Özcan ile Başkan Yardımcılarımız Eşref Karaaslan ve Seyfettin Yeğen katıldı.\n\nGerçekleştirilen ziyarette derneğimizin kuruluş amacı, faaliyetleri, engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunlar ve bu sorunlara yönelik çözüm önerilerimiz hakkında Sayın Kaymakamımıza bilgi verildi.\n\nGörüşmede özellikle;\n\n- Engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunların ele alınacağı **Engelli Kamu Çalışanları İstişare ve Çözüm Çalıştayı** düzenlenmesi konusunda iş birliği yapılması,\n- Engelli bireylere yönelik eğitim, istihdam, sosyal dayanışma ve farkındalık projelerimizin ilgili kamu kurumlarıyla birlikte hayata geçirilmesinin desteklenmesi,\n- Mamak ilçemizde yaşayan engelli bireylerin ve ailelerinin sosyal hayata daha etkin katılımını sağlayacak ortak faaliyetlerin geliştirilmesi,\n\nkonuları kapsamlı şekilde değerlendirildi.\n\nSayın Kaymakamımız Mehmet Nebi Kaya, ziyaretimizden duyduğu memnuniyeti dile getirerek derneğimize çalışmalarında başarılar diledi.\n\nGönül Köprüsü Engelli Memur ve İşçi Derneği olarak Sayın Kaymakamımıza nazik kabulleri, yakın ilgisi ve misafirperverliği dolayısıyla teşekkür ediyoruz.\n\n**Engelleri birlikte aşmak, haklarımızı birlikte savunmak ve daha güçlü bir gelecek inşa etmek için kamu kurumlarımız ve sivil toplum kuruluşlarımızla iş birliği içerisinde çalışmaya devam edeceğiz.**\n\n**GÖNÜL KÖPRÜSÜ ENGELLİ MEMUR VE İŞÇİ DERNEĞİ**",
+            "image": "cover-haber-1798061163701-183.jpg",
+            "imagePosition": "top",
+            "image1": "cover-haber-1798061186476-2.jpg",
+            "image1Position": "gallery",
+            "image2": "",
+            "image2Position": "gallery",
+            "image3": "",
+            "image3Position": "gallery",
+            "image4": "",
+            "image4Position": "gallery",
+            "image5": "",
+            "image5Position": "gallery",
+            "image6": "",
+            "image6Position": "gallery",
+            "image7": "",
+            "image7Position": "gallery",
+            "updatedViaAdmin": true,
+            "date": "2026-12-23"
+        },
+        {
             "id": "ann-1796691293308",
             "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YILDIZ makamında ziyaret etti.",
             "category": "Kurumsal",
@@ -395,6 +419,15 @@ if (!defined('SECURE_API')) {
         }
     ],
     "slider_items": [
+        {
+            "id": "slide-ann-1798061266595",
+            "title": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET",
+            "category": "Kurumsal",
+            "link": "haber-detay.html?id=ann-1798061266595",
+            "image": "cover-haber-1798061163701-183.jpg",
+            "content": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET\n\n**Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak Mamak Kaymakamı Sayın Mehmet Nebi Kaya'yı makamında ziyaret ederek engelli memur ve işçilerimizin sorunları, çözüm önerileri ve kamu-sivil toplum iş birliği kapsamında hayata geçirilebilecek projeler hakkında istişarelerde bulunduk.**\n\nZiyarete Dernek Başkanımız Erhan Özcan ile Başkan Yardımcılarımız Eşref Karaaslan ve Seyfettin Yeğen katıldı.\n\nGerçekleştirilen ziyarette derneğimizin kuruluş amacı, faaliyetleri, engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunlar ve bu sorunlara yönelik çözüm önerilerimiz hakkında Sayın Kaymakamımıza bilgi verildi.\n\nGörüşmede özellikle;\n\n- Engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunların ele alınacağı **Engelli Kamu Çalışanları İstişare ve Çözüm Çalıştayı** düzenlenmesi konusunda iş birliği yapılması,\n- Engelli bireylere yönelik eğitim, istihdam, sosyal dayanışma ve farkındalık projelerimizin ilgili kamu kurumlarıyla birlikte hayata geçirilmesinin desteklenmesi,\n- Mamak ilçemizde yaşayan engelli bireylerin ve ailelerinin sosyal hayata daha etkin katılımını sağlayacak ortak faaliyetlerin geliştirilmesi,\n\nkonuları kapsamlı şekilde değerlendirildi.\n\nSayın Kaymakamımız Mehmet Nebi Kaya, ziyaretimizden duyduğu memnuniyeti dile getirerek derneğimize çalışmalarında başarılar diledi.\n\nGönül Köprüsü Engelli Memur ve İşçi Derneği olarak Sayın Kaymakamımıza nazik kabulleri, yakın ilgisi ve misafirperverliği dolayısıyla teşekkür ediyoruz.\n\n**Engelleri birlikte aşmak, haklarımızı birlikte savunmak ve daha güçlü bir gelecek inşa etmek için kamu kurumlarımız ve sivil toplum kuruluşlarımızla iş birliği içerisinde çalışmaya devam edeceğiz.**\n\n**GÖNÜL KÖPRÜSÜ ENGELLİ MEMUR VE İŞÇİ DERNEĞİ**",
+            "date": "2026-12-23"
+        },
         {
             "id": "slide-ann-1796691293308",
             "title": "Milli Eğitim Bakanlığı Personel Genel Müdürü Sn. Bülent ÇİFTÇİ'yi, Dernegimiz Genel Başkanı Erhan ÖZCAN ve Ş.Urfa Temsilcimiz Mehmet YILDIZ makamında ziyaret etti.",
