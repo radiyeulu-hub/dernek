@@ -331,7 +331,11 @@ ${functionsSection}`;
                 res.end(`Sunucu Hatası: ${err.code}`);
             }
         } else {
-            res.writeHead(200, { 'Content-Type': contentType });
+            const headers = { 'Content-Type': contentType };
+            if (ext === '.html' || ext === '.js' || ext === '.json') {
+                headers['Cache-Control'] = 'no-cache';
+            }
+            res.writeHead(200, headers);
             res.end(content);
         }
     });

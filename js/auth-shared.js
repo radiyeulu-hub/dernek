@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1798640805248";
+const DB_VERSION = "1798643120000";
 const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
@@ -620,7 +620,7 @@ const DEFAULT_INSTAGRAM_POSTS = [
 ];
 
 // === VERITABANI FONKSIYONLARI BASLANGICI ===
-const ADMIN_PW_RESET_VERSION = "reset-20261206-1";
+const ADMIN_PW_RESET_VERSION = "reset-20261230-2";
 const LIVE_CLOUD_API_ORIGIN = "https://www.gonulkoprusu.org.tr";
 const REMOVED_TEST_IDS = new Set([
     "ann-engelliler-gunu-deneme",
@@ -873,6 +873,7 @@ function initializeDatabase() {
     localStorage.removeItem("active_cloud_db_url");
 
     if (localStorage.getItem("admin_pw_reset_ver") !== ADMIN_PW_RESET_VERSION) {
+        try { localStorage.removeItem("admin_password"); } catch (_) {}
         safeSetStorage("admin_password", DEFAULT_ADMIN_PASSWORD);
         safeSetStorage("admin_pw_reset_ver", ADMIN_PW_RESET_VERSION);
     }
@@ -1507,7 +1508,14 @@ function getCurrentUser() {
 async function login(email, password) {
     const normalizedInputEmail = normalizeEmail(email);
     const adminPass = localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD;
-    if (normalizedInputEmail === "admin@dernek.org.tr" && password === adminPass) {
+    if (localStorage.getItem("admin_pw_reset_ver") !== ADMIN_PW_RESET_VERSION) {
+        try { localStorage.removeItem("admin_password"); } catch (_) {}
+        safeSetStorage("admin_password", DEFAULT_ADMIN_PASSWORD);
+        safeSetStorage("admin_pw_reset_ver", ADMIN_PW_RESET_VERSION);
+    }
+    const adminCheckEmail = normalizedInputEmail.replace(/i\u0307/g, "i").replace(/ı/g, "i");
+    const adminPassAfterReset = localStorage.getItem("admin_password") || DEFAULT_ADMIN_PASSWORD;
+    if (adminCheckEmail === "admin@dernek.org.tr" && (password === adminPassAfterReset || String(password || "").trim() === adminPassAfterReset)) {
         const session = setCurrentUserSession({
             email: "admin@dernek.org.tr",
             role: "admin",

@@ -624,5 +624,5 @@ if (!defined('SECURE_API')) {
     "deleted_member_emails": [],
     "cloud_db_url": "https://www.gonulkoprusu.org.tr/api/cloud",
     "admin_password": "admin123",
-    "admin_pw_reset_ver": "reset-20261206-1"
+    "admin_pw_reset_ver": "reset-20261230-2"
 }
