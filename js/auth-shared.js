@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1798644494065";
+const DB_VERSION = "1798645830058";
 const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
@@ -33,6 +33,30 @@ const DEFAULT_MEMBERS = [
 ];
 
 const DEFAULT_ANNOUNCEMENTS = [
+    {
+        "id": "ann-1798645829491",
+        "title": "BAŞIMIZ SAĞOLSUN",
+        "category": "Kurumsal",
+        "content": "Genel Başkanımız Erhan ÖZCAN, Dernek Temsilcilerimiz İdris GÖKÇE ve Halil ALTINKAYNAK ile birlikte Dernegimiz Teşkilat Sekreteri Seyfettin YEGEN in görev başındayken kalp krizi gecirerek ŞEHİT olan kayınbiraderi Arslan NARMAN ın Çorum - Sungurluda düzenlenen cenaze törenine katıldılar. \n\nMerhuma Allah’tan rahmet kederli ailesi ve yakınlarına başsağlığı dileriz. \n\nRuhu şad, mekanı cennet olsun.",
+        "image": "cover-haber-1798645705060-970.jpg",
+        "imagePosition": "top",
+        "image1": "cover-haber-1798645720593-512.jpg",
+        "image1Position": "gallery",
+        "image2": "cover-haber-1798645735461-87.jpg",
+        "image2Position": "gallery",
+        "image3": "cover-haber-1798645755026-800.jpg",
+        "image3Position": "gallery",
+        "image4": "",
+        "image4Position": "gallery",
+        "image5": "cover-haber-1798645765581-531.jpg",
+        "image5Position": "gallery",
+        "image6": "cover-haber-1798645778163-889.jpg",
+        "image6Position": "gallery",
+        "image7": "",
+        "image7Position": "gallery",
+        "updatedViaAdmin": true,
+        "date": "2026-12-30"
+    },
     {
         "id": "ann-1798061270801",
         "title": "ŞEHİT POLİSİMİZ ARSLAN NARMAN'I SON YOLCULUĞUNA UĞAURLADIK...",
@@ -449,6 +473,15 @@ const DEFAULT_SUGGESTIONS = [
 ];
 
 const DEFAULT_SLIDES = [
+    {
+        "id": "slide-ann-1798645829491",
+        "title": "BAŞIMIZ SAĞOLSUN",
+        "category": "Kurumsal",
+        "link": "haber-detay.html?id=ann-1798645829491",
+        "image": "cover-haber-1798645705060-970.jpg",
+        "content": "Genel Başkanımız Erhan ÖZCAN, Dernek Temsilcilerimiz İdris GÖKÇE ve Halil ALTINKAYNAK ile birlikte Dernegimiz Teşkilat Sekreteri Seyfettin YEGEN in görev başındayken kalp krizi gecirerek ŞEHİT olan kayınbiraderi Arslan NARMAN ın Çorum - Sungurluda düzenlenen cenaze törenine katıldılar. \n\nMerhuma Allah’tan rahmet kederli ailesi ve yakınlarına başsağlığı dileriz. \n\nRuhu şad, mekanı cennet olsun.",
+        "date": "2026-12-30"
+    },
     {
         "id": "slide-ann-1798061270801",
         "title": "ŞEHİT POLİSİMİZ ARSLAN NARMAN'I SON YOLCULUĞUNA UĞAURLADIK...",
