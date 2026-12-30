@@ -1,7 +1,7 @@
 // auth-shared.js - Ortak Kimlik Doğrulama ve LocalStorage Veri Katmanı
 
 // Sürüm ve varsayılan şifre bilgileri
-const DB_VERSION = "1798643952410";
+const DB_VERSION = "1798644471479";
 const DEFAULT_ADMIN_PASSWORD = "admin123";
 
 // Başlangıç verilerini tanımlayalım
@@ -35,20 +35,20 @@ const DEFAULT_MEMBERS = [
 const DEFAULT_ANNOUNCEMENTS = [
     {
         "id": "ann-1798061270801",
-        "title": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET",
+        "title": "ŞEHİT POLİSİMİZ ARSLAN NARMAN'I SON YOLCULUĞUNA UĞAURLADIK...",
         "category": "Kurumsal",
-        "content": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET\n\n**Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak Mamak Kaymakamı Sayın Mehmet Nebi Kaya'yı makamında ziyaret ederek engelli memur ve işçilerimizin sorunları, çözüm önerileri ve kamu-sivil toplum iş birliği kapsamında hayata geçirilebilecek projeler hakkında istişarelerde bulunduk.**\n\nZiyarete Dernek Başkanımız Erhan Özcan ile Başkan Yardımcılarımız Eşref Karaaslan ve Seyfettin Yeğen katıldı.\n\nGerçekleştirilen ziyarette derneğimizin kuruluş amacı, faaliyetleri, engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunlar ve bu sorunlara yönelik çözüm önerilerimiz hakkında Sayın Kaymakamımıza bilgi verildi.\n\nGörüşmede özellikle;\n\n- Engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunların ele alınacağı **Engelli Kamu Çalışanları İstişare ve Çözüm Çalıştayı** düzenlenmesi konusunda iş birliği yapılması,\n- Engelli bireylere yönelik eğitim, istihdam, sosyal dayanışma ve farkındalık projelerimizin ilgili kamu kurumlarıyla birlikte hayata geçirilmesinin desteklenmesi,\n- Mamak ilçemizde yaşayan engelli bireylerin ve ailelerinin sosyal hayata daha etkin katılımını sağlayacak ortak faaliyetlerin geliştirilmesi,\n\nkonuları kapsamlı şekilde değerlendirildi.\n\nSayın Kaymakamımız Mehmet Nebi Kaya, ziyaretimizden duyduğu memnuniyeti dile getirerek derneğimize çalışmalarında başarılar diledi.\n\nGönül Köprüsü Engelli Memur ve İşçi Derneği olarak Sayın Kaymakamımıza nazik kabulleri, yakın ilgisi ve misafirperverliği dolayısıyla teşekkür ediyoruz.\n\n**Engelleri birlikte aşmak, haklarımızı birlikte savunmak ve daha güçlü bir gelecek inşa etmek için kamu kurumlarımız ve sivil toplum kuruluşlarımızla iş birliği içerisinde çalışmaya devam edeceğiz.**\n\n**GÖNÜL KÖPRÜSÜ ENGELLİ MEMUR VE İŞÇİ DERNEĞİ**",
-        "image": "cover-haber-1798061163701-183.jpg",
+        "content": "Genel Başkanımız Erhan ÖZCAN, Dernek Temsilcilerimiz İdris GÖKÇE ve Halil ALTINKAYNAK ile birlikte Dernegimiz Teşkilat Sekreteri Seyfettin YEGEN in görev başındayken kalp krizi gecirerek ŞEHİT olan kayınbiraderi Arslan NARMAN ın Çorum - Sungurluda düzenlenen cenaze törenine katıldılar. \n\nMerhuma Allah’tan rahmet kederli ailesi ve yakınlarına başsağlığı dileriz. \n\nRuhu şad, mekanı cennet olsun.",
+        "image": "cover-haber-1798644388403-84.jpg",
         "imagePosition": "top",
-        "image1": "cover-haber-1798061186476-2.jpg",
+        "image1": "cover-haber-1798644409158-656.jpg",
         "image1Position": "gallery",
-        "image2": "",
+        "image2": "cover-haber-1798644420395-18.jpg",
         "image2Position": "gallery",
-        "image3": "",
+        "image3": "cover-haber-1798644432905-131.jpg",
         "image3Position": "gallery",
-        "image4": "",
+        "image4": "cover-haber-1798644445686-678.jpg",
         "image4Position": "gallery",
-        "image5": "",
+        "image5": "cover-haber-1798644459770-960.jpg",
         "image5Position": "gallery",
         "image6": "",
         "image6Position": "gallery",
@@ -451,11 +451,11 @@ const DEFAULT_SUGGESTIONS = [
 const DEFAULT_SLIDES = [
     {
         "id": "slide-ann-1798061270801",
-        "title": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET",
+        "title": "ŞEHİT POLİSİMİZ ARSLAN NARMAN'I SON YOLCULUĞUNA UĞAURLADIK...",
         "category": "Kurumsal",
         "link": "haber-detay.html?id=ann-1798061270801",
-        "image": "cover-haber-1798061163701-183.jpg",
-        "content": "GÖNÜL KÖPRÜSÜ DERNEĞİMİZDEN MAMAK KAYMAKAMI SAYIN MEHMET NEBİ KAYA'YA ZİYARET\n\n**Gönül Köprüsü Engelli Memur ve İşçi Derneği olarak Mamak Kaymakamı Sayın Mehmet Nebi Kaya'yı makamında ziyaret ederek engelli memur ve işçilerimizin sorunları, çözüm önerileri ve kamu-sivil toplum iş birliği kapsamında hayata geçirilebilecek projeler hakkında istişarelerde bulunduk.**\n\nZiyarete Dernek Başkanımız Erhan Özcan ile Başkan Yardımcılarımız Eşref Karaaslan ve Seyfettin Yeğen katıldı.\n\nGerçekleştirilen ziyarette derneğimizin kuruluş amacı, faaliyetleri, engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunlar ve bu sorunlara yönelik çözüm önerilerimiz hakkında Sayın Kaymakamımıza bilgi verildi.\n\nGörüşmede özellikle;\n\n- Engelli memur ve işçilerimizin çalışma hayatında karşılaştıkları sorunların ele alınacağı **Engelli Kamu Çalışanları İstişare ve Çözüm Çalıştayı** düzenlenmesi konusunda iş birliği yapılması,\n- Engelli bireylere yönelik eğitim, istihdam, sosyal dayanışma ve farkındalık projelerimizin ilgili kamu kurumlarıyla birlikte hayata geçirilmesinin desteklenmesi,\n- Mamak ilçemizde yaşayan engelli bireylerin ve ailelerinin sosyal hayata daha etkin katılımını sağlayacak ortak faaliyetlerin geliştirilmesi,\n\nkonuları kapsamlı şekilde değerlendirildi.\n\nSayın Kaymakamımız Mehmet Nebi Kaya, ziyaretimizden duyduğu memnuniyeti dile getirerek derneğimize çalışmalarında başarılar diledi.\n\nGönül Köprüsü Engelli Memur ve İşçi Derneği olarak Sayın Kaymakamımıza nazik kabulleri, yakın ilgisi ve misafirperverliği dolayısıyla teşekkür ediyoruz.\n\n**Engelleri birlikte aşmak, haklarımızı birlikte savunmak ve daha güçlü bir gelecek inşa etmek için kamu kurumlarımız ve sivil toplum kuruluşlarımızla iş birliği içerisinde çalışmaya devam edeceğiz.**\n\n**GÖNÜL KÖPRÜSÜ ENGELLİ MEMUR VE İŞÇİ DERNEĞİ**",
+        "image": "cover-haber-1798644388403-84.jpg",
+        "content": "Genel Başkanımız Erhan ÖZCAN, Dernek Temsilcilerimiz İdris GÖKÇE ve Halil ALTINKAYNAK ile birlikte Dernegimiz Teşkilat Sekreteri Seyfettin YEGEN in görev başındayken kalp krizi gecirerek ŞEHİT olan kayınbiraderi Arslan NARMAN ın Çorum - Sungurluda düzenlenen cenaze törenine katıldılar. \n\nMerhuma Allah’tan rahmet kederli ailesi ve yakınlarına başsağlığı dileriz. \n\nRuhu şad, mekanı cennet olsun.",
         "date": "2026-12-23"
     },
     {
